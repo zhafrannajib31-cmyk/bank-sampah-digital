@@ -420,6 +420,7 @@ model OfftakerSale {
   estimatedMargin  Decimal? @map("estimated_margin") @db.Decimal(14, 2)
   soldAt           DateTime @default(now()) @map("sold_at") @db.Timestamptz(6)
   recordedBy       String   @map("recorded_by") @db.Uuid
+  idempotencyKey   String?  @unique @map("idempotency_key") @db.VarChar(100)
   isSimulated      Boolean  @default(true) @map("is_simulated")
   notes            String?  @db.Text
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)

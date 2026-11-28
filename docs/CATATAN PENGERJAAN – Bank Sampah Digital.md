@@ -18,7 +18,7 @@ Log kerja proyek: task yang sudah dikerjakan, perubahan yang dilakukan, keputusa
 
 
 
-**Versi:** 1.31  |  **Dibuat:** 11 November 2026  |  **Pengelola:** Project Manager  |  **Terakhir diperbarui:** 29 November 2026
+**Versi:** 1.32  |  **Dibuat:** 11 November 2026  |  **Pengelola:** Project Manager  |  **Terakhir diperbarui:** 29 November 2026
 
 
 
@@ -103,7 +103,7 @@ Log kerja proyek: task yang sudah dikerjakan, perubahan yang dilakukan, keputusa
 
 
 
-| Task selesai | 62 dari 105 task (103 task MVP + BSD-114/115; 10 task penjemputan Fase 2 dan 3 task turunan BMC BSD-116–118 dihitung terpisah) (BSD-01 s.d. BSD-17 selesai; dokumen perencanaan, design system, dan prototype nasabah selesai, lihat bagian 4). BSD-21 s.d. BSD-31 dan BSD-37–39 (fondasi backend, auth, RBAC, CRUD unit & kategori, API harga) selesai 17–22 Nov 2026, BSD-33–34 (auth FE) selesai 19 Nov 2026, lalu BSD-49/50/52/53/55 (API pengajuan setoran + estimasi nilai, layar setor nasabah, daftar pengajuan petugas per unit yang membaca API sungguhan) selesai 18–19 Nov 2026, serta BSD-56/57/58/59/60/61/62/63 (penerimaan pengajuan, timbang aktual, snapshot harga, kalkulasi nilai server, konfirmasi atomik/idempotent, jejak perubahan status, pembatalan/koreksi pasca-konfirmasi, UI timbang/konfirmasi) selesai 19–22 Nov 2026, BSD-65 (API riwayat dan detail transaksi nasabah) dan BSD-66 (saldo/nilai akumulatif dari transaksi) selesai 23 Nov 2026 — E3 selesai, E4/E5/E7/E8/E9 berjalan. Ralat hitungan 22 Nov 2026: BSD-64 sudah dicentang di backlog sejak 18 Nov 2026 tetapi sebelumnya tidak ikut dihitung, sehingga progres lama 43/103 seharusnya 44/103. Sinkronisasi 25 Nov 2026: BSD-44 diverifikasi dari kode detail unit yang sudah ada dan BSD-45 diselesaikan dengan validasi query + test filter; BSD-47 diverifikasi dari kode halaman setor yang sudah ada; BSD-48 menghubungkan pencarian/filter UI ke `GET /units`; hitungan kini mengikuti centang backlog 60/103. Sinkronisasi 29 Nov 2026: BSD-114 menyelesaikan stabilisasi baseline BMC (pickup, pencairan, promo, MIS, pilot) sehingga progres 61/104, lalu BSD-115 menambahkan UI pencairan dan klaim promo sehingga progres 62/105 |
+| Task selesai | 63 dari 106 task (103 task MVP + BSD-114/115/116; 10 task penjemputan Fase 2 dan 2 task turunan BMC BSD-117–118 dihitung terpisah) (BSD-01 s.d. BSD-17 selesai; dokumen perencanaan, design system, dan prototype nasabah selesai, lihat bagian 4). BSD-21 s.d. BSD-31 dan BSD-37–39 (fondasi backend, auth, RBAC, CRUD unit & kategori, API harga) selesai 17–22 Nov 2026, BSD-33–34 (auth FE) selesai 19 Nov 2026, lalu BSD-49/50/52/53/55 (API pengajuan setoran + estimasi nilai, layar setor nasabah, daftar pengajuan petugas per unit yang membaca API sungguhan) selesai 18–19 Nov 2026, serta BSD-56/57/58/59/60/61/62/63 (penerimaan pengajuan, timbang aktual, snapshot harga, kalkulasi nilai server, konfirmasi atomik/idempotent, jejak perubahan status, pembatalan/koreksi pasca-konfirmasi, UI timbang/konfirmasi) selesai 19–22 Nov 2026, BSD-65 (API riwayat dan detail transaksi nasabah) dan BSD-66 (saldo/nilai akumulatif dari transaksi) selesai 23 Nov 2026 — E3 selesai, E4/E5/E7/E8/E9 berjalan. Ralat hitungan 22 Nov 2026: BSD-64 sudah dicentang di backlog sejak 18 Nov 2026 tetapi sebelumnya tidak ikut dihitung, sehingga progres lama 43/103 seharusnya 44/103. Sinkronisasi 25 Nov 2026: BSD-44 diverifikasi dari kode detail unit yang sudah ada dan BSD-45 diselesaikan dengan validasi query + test filter; BSD-47 diverifikasi dari kode halaman setor yang sudah ada; BSD-48 menghubungkan pencarian/filter UI ke `GET /units`; hitungan kini mengikuti centang backlog 60/103. Sinkronisasi 29 Nov 2026: BSD-114 menyelesaikan stabilisasi baseline BMC (pickup, pencairan, promo, MIS, pilot) sehingga progres 61/104, lalu BSD-115 menambahkan UI pencairan dan klaim promo sehingga progres 62/105, serta BSD-116 menambahkan penjualan off-taker dan laporan MIS backend sehingga progres 63/106 |
 
 
 
@@ -210,7 +210,7 @@ Log kerja proyek: task yang sudah dikerjakan, perubahan yang dilakukan, keputusa
 
 | E14 | Fase lanjutan | Pasca-MVP | 0 / 7 | Ditunda |
 
-| E16 | Penyelarasan BMC (pickup, pencairan, monetisasi, MIS, pilot) | 5 | 2 / 5 | Sedang berjalan (BSD-114/115 selesai 29 Nov 2026; BSD-116–118 berikutnya) |
+| E16 | Penyelarasan BMC (pickup, pencairan, monetisasi, MIS, pilot) | 5 | 3 / 5 | Sedang berjalan (BSD-114/115/116 selesai 29 Nov 2026; BSD-117/118 berikutnya) |
 
 
 
@@ -852,6 +852,8 @@ Urutan terbaru di bawah. Format kolom: tanggal, ID task, uraian pekerjaan, pelak
 
 | 29 Nov 2026 | BSD-115 | Halaman saldo nasabah memakai saldo dari `GET /withdrawals` (net transaksi + promo − penarikan) di halaman saldo dan beranda. Form pencairan ke GoPay/OVO/ShopeePay/rekening memakai validasi zod, kunci idempotensi yang dibuat di event handler dan dipakai ulang saat retry, serta status loading/error/offline. Bonus Saldo Awal Rp5.000 dan referral Rp5.000 dapat diklaim; riwayat pencairan dan label simulasi ditampilkan. | Zhafran Najib | `fe-bsd/src/features/nasabah/{api.ts,prototype-store.tsx}`, `fe-bsd/src/app/nasabah/(tabs)/{page.tsx,saldo/page.tsx}`; `tsc --noEmit` bersih, lint 0 error (16 warning lama), build 50 route lulus | Selesai |
 
+| 29 Nov 2026 | BSD-116 | Modul offtaker mencatat penjualan ke pabrik dengan total revenue, harga beli rata-rata, dan margin Rp2.000/kg dihitung server dengan Decimal; stok sorting hub dipotong atomik dan kunci idempotensi mencegah pencatatan ganda. Endpoint admin `/reports/admin/{stock,trends,profit}` menyajikan stok, tren berat per kategori, dan laba-rugi (fee jemput + margin − promo) berlabel simulasi. Audit trigger saldo vs `refreshSaldo`: keduanya menulis nilai absolut dari agregasi sehingga retry tidak melipatgandakan saldo. | Zhafran Najib | `be-bsd/prisma/{schema.prisma,migrations/20261129010000_offtaker_idempotency/migration.sql}`, `be-bsd/src/modules/{offtaker/**,reports/reports.{service,controller}.ts,app.module.ts}`; `npx prisma generate`, lint 0 error (3 warning lama), test 17/17 dari 5 suite, build lulus | Selesai |
+
 
 
 
@@ -914,6 +916,8 @@ Format mengikuti Keep a Changelog. Versi mengikuti Semantic Versioning (0.x.y se
 - [BSD-114][FE] Copy saldo diselaraskan menjadi saldo insentif yang dapat dicairkan (simulasi Payment Gateway) di halaman saldo/beranda, onboarding, bantuan, dan hasil setoran; `Badge` drop-off memakai variant `success`.
 - [BSD-115][FE] Klien `GET/POST /withdrawals` dan klaim `promo/welcome`, `promo/referral`; saldo beranda/halaman saldo berasal dari API.
 - [BSD-115][FE] Form pencairan dengan validasi zod, pilihan GoPay/OVO/ShopeePay/rekening, kunci idempotensi stabil untuk retry, penanganan offline/loading/error, riwayat pencairan, dan label simulasi.
+- [BSD-116][BE] Modul `offtaker`: penjualan ke pabrik dengan margin Rp2.000/kg, kunci idempotensi, stok sorting hub dipotong bersyarat dalam satu transaksi, dan test kalkulasi/idempotensi/stok.
+- [BSD-116][BE] Endpoint admin `/reports/admin/stock`, `/reports/admin/trends`, `/reports/admin/profit` dengan agregasi Decimal dan penanda data simulasi.
 
 
 
@@ -2053,6 +2057,8 @@ Format mengikuti Keep a Changelog. Versi mengikuti Semantic Versioning (0.x.y se
 
 
 
+
+| 1.32 | 29 Nov 2026 | Selesaikan BSD-116: penjualan off-taker dengan margin Rp2.000/kg, laporan MIS admin (stok/tren/laba-rugi), dan audit saldo absolut; progres 63/106, E16 3/5 | Zhafran Najib |
 
 | 1.31 | 29 Nov 2026 | Selesaikan BSD-115: UI pencairan saldo ke e-wallet/rekening dan klaim bonus awal/referral, saldo berasal dari `GET /withdrawals`; progres 62/105, E16 2/5 | Zhafran Najib |
 

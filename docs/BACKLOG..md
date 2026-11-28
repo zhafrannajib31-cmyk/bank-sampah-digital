@@ -1296,13 +1296,15 @@ Selesai kalau:
 - [x] Bonus saldo awal Rp5.000 dan referral Rp5.000 dapat diklaim dengan status yang jelas
 - [x] Saldo tampil dari API (net transaksi + promo − penarikan), bukan hitungan lokal; mode simulasi ditandai
 
-## [ ] BSD-116 · Penjualan off-taker, margin Rp2.000/kg, dan laporan MIS backend
+## [x] BSD-116 · Penjualan off-taker, margin Rp2.000/kg, dan laporan MIS backend
 **BE** · S5 · 5 SP · Prasyarat: BSD-114
 
 Selesai kalau:
-- [ ] Pencatatan penjualan ke off-taker menyimpan harga jual dan margin Rp2.000/kg dengan perhitungan di server
-- [ ] Stok sorting hub hingga pabrik, tren jenis sampah, dan laba-rugi pengelola tersedia lewat API dengan otorisasi admin
-- [ ] Trigger saldo PostgreSQL dan `refreshSaldo` manual tidak menyebabkan pembaruan ganda
+- [x] Pencatatan penjualan ke off-taker menyimpan harga jual dan margin Rp2.000/kg dengan perhitungan di server
+- [x] Stok sorting hub hingga pabrik, tren jenis sampah, dan laba-rugi pengelola tersedia lewat API dengan otorisasi admin
+- [x] Trigger saldo PostgreSQL dan `refreshSaldo` manual tidak menyebabkan pembaruan ganda
+
+Catatan: audit kode 29 Nov 2026 — trigger dan `refreshSaldo` sama-sama menulis nilai absolut dari agregasi transaksi/promo/penarikan (`GREATEST(0, net + promo − penarikan)`), bukan increment, sehingga retry tidak melipatgandakan saldo. Belum diuji e2e terhadap DB lokal.
 
 ## [ ] BSD-117 · Dashboard admin MIS
 **FE** · S5 · 5 SP · Prasyarat: BSD-116

@@ -16,6 +16,7 @@ import { TransactionModule } from './modules/transactions/transaction.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { WithdrawalModule } from './modules/withdrawals/withdrawal.module';
+import { OfftakerModule } from './modules/offtaker/offtaker.module';
 import { RoleGuard } from './common/guards/roles.guard';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { CommonModule } from './common/common.module';
@@ -47,6 +48,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ReportsModule,
     AdminModule,
     WithdrawalModule,
+    OfftakerModule,
   ],
   controllers: [AppController],
   providers: [
