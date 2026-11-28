@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Asset, EmptyState, StepHeader } from "@/components/ui";
+import { Asset, EmptyState, ErrorState, LoadingState, StepHeader } from "@/components/ui";
 import { statusMeta } from "@/features/nasabah/deposit-ui";
-import { formatClock, formatDayMonth } from "@/features/nasabah/format";
+import { formatClock, formatDateTime, formatDayMonth } from "@/features/nasabah/format";
+import { reminderApi, type ReminderSummary } from "@/features/nasabah/reminder-api";
 import {
   isNewerThan,
   markNotificationsRead,
@@ -12,12 +13,42 @@ import {
 } from "@/features/nasabah/notifications";
 import { StepScreen } from "@/features/nasabah/step-screen";
 import { cn } from "@/lib/cn";
+import { userMessage } from "@/lib/api";
 
 export default function NotifikasiPage() {
   const { items, lastRead, latestAt } = useNotifications();
   // Penanda baca saat halaman dibuka: yang baru tetap disorot selama halaman terbuka.
   const [baseline, setBaseline] = useState<string | null>(null);
   if (baseline === null && lastRead !== null) setBaseline(lastRead);
+
+  const [reminder, setReminder] = useState<ReminderSummary | null>(null);
+  const [reminderError, setReminderError] = useState<string | null>(null);
+  const [reminderLoading, setReminderLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    async function load() {
+      setReminderLoading(true);
+      setReminderError(null);
+      try {
+        const data = await reminderApi.schedule(controller.signal);
+        if (active) setReminder(data);
+      } catch (cause) {
+        if (active) setReminderError(userMessage(cause));
+      } finally {
+        if (active) setReminderLoading(false);
+      }
+    }
+
+    void load();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [reloadKey]);
 
   // Tandai terbaca hanya setelah penanda awal terekam, agar sorotan "baru" tidak ikut hilang.
   useEffect(() => {
@@ -27,6 +58,67 @@ export default function NotifikasiPage() {
   return (
     <StepScreen>
       <StepHeader title="Notifikasi" subtitle="Perubahan status setoranmu" backHref="/nasabah" />
+
+      <section aria-label="Pengingat pemilahan mingguan" className="flex flex-col gap-[10px]">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[14px] font-bold text-heading">Pengingat Pemilahan</h2>
+          <span className="rounded-full bg-blue-light px-2.5 py-0.5 text-[11px] font-semibold text-blue-dark">
+            Simulasi
+          </span>
+        </div>
+        {reminderLoading ? (
+          <LoadingState label="Memuat jadwal pengingat…" />
+        ) : reminderError && !reminder ? (
+          <ErrorState
+            description={reminderError}
+            onRetry={() => setReloadKey((key) => key + 1)}
+          />
+        ) : reminder ? (
+          <>
+            <p className="text-[12px] leading-[17px] text-subtle">
+              {reminder.schedule.day} {reminder.schedule.time} · berikutnya{" "}
+              {formatDateTime(reminder.schedule.nextAt)} ({reminder.schedule.timezone})
+            </p>
+            {reminder.items.length === 0 ? (
+              <EmptyState
+                title="Belum ada pengingat"
+                description="Pengingat mingguan pilot akan muncul di sini."
+              />
+            ) : (
+              <ul className="flex flex-col gap-[10px]">
+                {reminder.items.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex flex-col gap-[4px] rounded-[16px] border border-line bg-white px-[15px] py-[12px]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[14px] leading-[18px] font-semibold text-heading">
+                        {item.title}
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-full px-[9px] py-[2px] text-[11px] font-semibold",
+                          item.status === "baru"
+                            ? "bg-[#fee2e2] text-[#b91c1c]"
+                            : "bg-open-bg text-green-dark-active",
+                        )}
+                      >
+                        {item.status === "baru" ? "Belum dibaca" : "Sudah dibaca"}
+                      </span>
+                    </div>
+                    <p className="text-[12px] leading-[17px] text-subtle">{item.message}</p>
+                    <p className="text-[12px] leading-[17px] text-subtle">
+                      Dibuat {formatDateTime(item.createdAt)}
+                      {item.readAt ? ` · Dibaca ${formatDateTime(item.readAt)}` : ""}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : null}
+      </section>
+
       {items.length === 0 ? (
         <EmptyState
           title="Belum ada notifikasi"

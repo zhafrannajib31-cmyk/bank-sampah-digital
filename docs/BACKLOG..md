@@ -1315,12 +1315,14 @@ Selesai kalau:
 
 Catatan: mode mock FE menyediakan respons contoh untuk ketiga endpoint agar dashboard tetap dapat dilihat tanpa `NEXT_PUBLIC_API_URL`; angka produksi tetap berasal dari API be-bsd.
 
-## [ ] BSD-118 · Pengingat pemilahan mingguan pilot Cikutra/Widyatama
+## [x] BSD-118 · Pengingat pemilahan mingguan pilot Cikutra/Widyatama
 **BE + FE** · S5 · 3 SP · Prasyarat: BSD-114
 
 Selesai kalau:
-- [ ] Scheduler mingguan menghasilkan pengingat pemilahan untuk area pilot dengan data simulasi
-- [ ] Jadwal dan status pengingat dapat dilihat nasabah serta diverifikasi dengan test
+- [x] Scheduler mingguan menghasilkan pengingat pemilahan untuk area pilot dengan data simulasi
+- [x] Jadwal dan status pengingat dapat dilihat nasabah serta diverifikasi dengan test
+
+Catatan: scheduler memakai `setTimeout` bawaan (tanpa dependency baru), berjalan Senin 08.00 WIB, dan idempoten per minggu lewat judul notifikasi. Pelaksanaan aktual terhadap DB lokal belum diuji; verifikasi berupa unit test jadwal, pilot filter, dan idempotensi.
 
 ---
 
