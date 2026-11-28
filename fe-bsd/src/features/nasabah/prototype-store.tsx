@@ -11,7 +11,16 @@ import {
 } from "react";
 import { getSessionUser } from "@/lib/auth";
 import { userMessage } from "@/lib/api";
-import { nasabahApi, resolvePrice, toCategory, toDeposit, toUnit, type ApiPrice } from "./api";
+import {
+  nasabahApi,
+  resolvePrice,
+  toCategory,
+  toDeposit,
+  toUnit,
+  type ApiPrice,
+  type ApiWithdrawalSummary,
+  type WithdrawalInput,
+} from "./api";
 import { profile as seedProfile } from "./mock-data";
 import type { BankUnit, Deposit, DepositDraft, NasabahProfile, WasteCategory } from "./types";
 
@@ -21,6 +30,12 @@ import type { BankUnit, Deposit, DepositDraft, NasabahProfile, WasteCategory } f
  */
 interface NasabahContextValue {
   deposits: Deposit[];
+  /** Saldo tersedia dari be-bsd: net transaksi + promo − penarikan. */
+  saldo: number;
+  withdrawalData: ApiWithdrawalSummary | null;
+  withdraw: (input: WithdrawalInput) => Promise<void>;
+  claimWelcomeBonus: () => Promise<void>;
+  claimReferral: (referralCode: string) => Promise<void>;
   profile: NasabahProfile;
   units: BankUnit[];
   categories: WasteCategory[];
@@ -41,19 +56,23 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const [categories, setCategories] = useState<WasteCategory[]>([]);
   const [prices, setPrices] = useState<ApiPrice[]>([]);
   const [deposits, setDeposits] = useState<Deposit[]>([]);
+  const [saldo, setSaldo] = useState(0);
+  const [withdrawalData, setWithdrawalData] = useState<ApiWithdrawalSummary | null>(null);
   const [profile, setProfile] = useState<NasabahProfile>(seedProfile);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [rawUnits, rawCategories, rawPrices, rawDeposits, transactions] = await Promise.all([
-        nasabahApi.units(),
-        nasabahApi.categories(),
-        nasabahApi.prices(),
-        nasabahApi.deposits(),
-        nasabahApi.transactions(),
-      ]);
+      const [rawUnits, rawCategories, rawPrices, rawDeposits, transactions, withdrawals] =
+        await Promise.all([
+          nasabahApi.units(),
+          nasabahApi.categories(),
+          nasabahApi.prices(),
+          nasabahApi.deposits(),
+          nasabahApi.transactions(),
+          nasabahApi.withdrawals(),
+        ]);
 
       const activePrices = rawPrices.filter((price) => price.status === "active");
       const activeCategories = rawCategories.filter((category) => category.status === "active");
@@ -79,6 +98,8 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
 
       const byDeposit = new Map(transactions.map((transaction) => [transaction.depositId, transaction]));
       setDeposits(rawDeposits.map((deposit) => toDeposit(deposit, byDeposit.get(deposit.id))));
+      setSaldo(Number(withdrawals.saldo));
+      setWithdrawalData(withdrawals);
       setError(null);
 
       // Identitas dari sesi; dibaca di sini (setelah hidrasi) agar markup server dan klien sama.
@@ -116,6 +137,27 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     setDeposits((current) => current.map((deposit) => (deposit.id === id ? updated : deposit)));
   }, []);
 
+  const withdraw = useCallback(
+    async (input: WithdrawalInput) => {
+      await nasabahApi.createWithdrawal(input);
+      await load();
+    },
+    [load],
+  );
+
+  const claimWelcomeBonus = useCallback(async () => {
+    await nasabahApi.claimWelcomeBonus();
+    await load();
+  }, [load]);
+
+  const claimReferral = useCallback(
+    async (referralCode: string) => {
+      await nasabahApi.claimReferral(referralCode);
+      await load();
+    },
+    [load],
+  );
+
   const updateProfile = useCallback(async (nextProfile: NasabahProfile) => {
     // shortcut: belum ada API profil nasabah (BSD-35); perubahan hanya bertahan di sesi ini.
     setProfile(nextProfile);
@@ -124,6 +166,11 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const value = useMemo<NasabahContextValue>(
     () => ({
       deposits,
+      saldo,
+      withdrawalData,
+      withdraw,
+      claimWelcomeBonus,
+      claimReferral,
       profile,
       units,
       categories,
@@ -141,6 +188,11 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     }),
     [
       deposits,
+      saldo,
+      withdrawalData,
+      withdraw,
+      claimWelcomeBonus,
+      claimReferral,
       profile,
       units,
       categories,

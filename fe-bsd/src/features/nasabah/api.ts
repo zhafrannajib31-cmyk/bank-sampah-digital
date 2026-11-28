@@ -110,6 +110,52 @@ export interface ApiTrackingResponse {
   trackings: PickupTrackingPoint[];
 }
 
+export type WithdrawalChannel = "gopay" | "ovo" | "shopeepay" | "bank_transfer";
+
+export interface ApiWithdrawal {
+  id: string;
+  amount: string;
+  channel: WithdrawalChannel;
+  accountNumber: string;
+  accountName: string;
+  status: string;
+  providerRef: string | null;
+  isSimulated: boolean;
+  processedAt: string | null;
+  createdAt: string;
+}
+
+export interface ApiPromoClaim {
+  id: string;
+  promoType: "welcome_bonus" | "referral_bonus";
+  amount: string;
+  referenceCode: string;
+  isSimulated: boolean;
+  createdAt: string;
+}
+
+export interface ApiWithdrawalSummary {
+  saldo: string;
+  isSimulatedGateway: boolean;
+  referralCode: string | null;
+  promo: {
+    welcomeClaimed: boolean;
+    welcomeRemainingSlots: number;
+    welcomeBonusAmount: string;
+    referralClaimed: boolean;
+  };
+  promos: ApiPromoClaim[];
+  withdrawals: ApiWithdrawal[];
+}
+
+export interface WithdrawalInput {
+  amount: string;
+  channel: WithdrawalChannel;
+  accountNumber: string;
+  accountName: string;
+  idempotencyKey: string;
+}
+
 const num = (value: string | null): number | null => (value === null ? null : Number(value));
 
 /** Jam operasional pertama sebagai ringkasan kartu: "08.00 – 15.00". */
@@ -217,6 +263,21 @@ export const nasabahApi = {
   prices: () => request<ApiPrice[]>("/waste-prices"),
   deposits: () => request<ApiDeposit[]>("/deposits"),
   transactions: () => request<ApiTransaction[]>("/transactions"),
+  withdrawals: () => request<ApiWithdrawalSummary>("/withdrawals"),
+  /** idempotencyKey dikirim di body (kontrak DTO) dan header (client API). */
+  createWithdrawal: (input: WithdrawalInput) =>
+    request<ApiWithdrawal & { saldo: string }>("/withdrawals", {
+      method: "POST",
+      body: input,
+      idempotencyKey: input.idempotencyKey,
+    }),
+  claimWelcomeBonus: () =>
+    request<ApiWithdrawalSummary>("/withdrawals/promo/welcome", { method: "POST" }),
+  claimReferral: (referralCode: string) =>
+    request<ApiWithdrawalSummary>("/withdrawals/promo/referral", {
+      method: "POST",
+      body: { referralCode },
+    }),
   createDeposit: (draft: DepositDraft, idempotencyKey?: string) =>
     request<ApiDeposit>("/deposits", {
       method: "POST",

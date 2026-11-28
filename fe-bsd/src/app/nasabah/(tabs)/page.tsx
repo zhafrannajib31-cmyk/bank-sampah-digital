@@ -21,9 +21,8 @@ const formatDecimal = (value: number) =>
   new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(value);
 
 export default function BerandaPage() {
-  const { deposits, profile } = usePrototype();
+  const { deposits, profile, saldo } = usePrototype();
   const done = deposits.filter((deposit) => deposit.status === "selesai");
-  const balance = done.reduce((sum, deposit) => sum + (deposit.finalTotal ?? 0), 0);
   const recent = [...done].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)).slice(0, 3);
   const totalWeight = done.reduce((sum, deposit) => sum + depositActualWeight(deposit), 0);
   const firstName = profile.name.split(" ")[0];
@@ -72,9 +71,9 @@ export default function BerandaPage() {
                 Saldo Saya
               </span>
               <span className="flex flex-col gap-[10px]">
-                <span className="text-[12px] leading-[16px] font-medium">Saldo Setoran</span>
+                <span className="text-[12px] leading-[16px] font-medium">Saldo insentif</span>
                 <span className="text-[25px] leading-[30px] font-bold">
-                  {formatRupiah(balance)}
+                  {formatRupiah(saldo)}
                 </span>
               </span>
             </span>

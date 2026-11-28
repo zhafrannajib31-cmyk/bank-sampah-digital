@@ -1288,13 +1288,13 @@ Selesai kalau:
 
 Catatan: Google Maps/live tracking dan Payment Gateway memakai mode simulasi, tanpa API key atau dependency baru.
 
-## [ ] BSD-115 · UI pencairan saldo dan klaim promo/referral nasabah
+## [x] BSD-115 · UI pencairan saldo dan klaim promo/referral nasabah
 **FE** · S5 · 5 SP · Prasyarat: BSD-114
 
 Selesai kalau:
-- [ ] Nasabah dapat mengajukan pencairan ke GoPay/OVO/ShopeePay/rekening dengan nominal, kanal, dan kunci idempotensi
-- [ ] Bonus saldo awal Rp5.000 dan referral Rp5.000 dapat diklaim dengan status yang jelas
-- [ ] Saldo tampil dari API (net transaksi + promo − penarikan), bukan hitungan lokal; mode simulasi ditandai
+- [x] Nasabah dapat mengajukan pencairan ke GoPay/OVO/ShopeePay/rekening dengan nominal, kanal, dan kunci idempotensi
+- [x] Bonus saldo awal Rp5.000 dan referral Rp5.000 dapat diklaim dengan status yang jelas
+- [x] Saldo tampil dari API (net transaksi + promo − penarikan), bukan hitungan lokal; mode simulasi ditandai
 
 ## [ ] BSD-116 · Penjualan off-taker, margin Rp2.000/kg, dan laporan MIS backend
 **BE** · S5 · 5 SP · Prasyarat: BSD-114
