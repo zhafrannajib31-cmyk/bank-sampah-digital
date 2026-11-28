@@ -1306,12 +1306,14 @@ Selesai kalau:
 
 Catatan: audit kode 29 Nov 2026 — trigger dan `refreshSaldo` sama-sama menulis nilai absolut dari agregasi transaksi/promo/penarikan (`GREATEST(0, net + promo − penarikan)`), bukan increment, sehingga retry tidak melipatgandakan saldo. Belum diuji e2e terhadap DB lokal.
 
-## [ ] BSD-117 · Dashboard admin MIS
+## [x] BSD-117 · Dashboard admin MIS
 **FE** · S5 · 5 SP · Prasyarat: BSD-116
 
 Selesai kalau:
-- [ ] Halaman admin tidak placeholder dan menampilkan stok, tren jenis sampah, serta laba-rugi dari API
-- [ ] Data simulasi diberi label jelas dan state loading/error tersedia
+- [x] Halaman admin tidak placeholder dan menampilkan stok, tren jenis sampah, serta laba-rugi dari API
+- [x] Data simulasi diberi label jelas dan state loading/error tersedia
+
+Catatan: mode mock FE menyediakan respons contoh untuk ketiga endpoint agar dashboard tetap dapat dilihat tanpa `NEXT_PUBLIC_API_URL`; angka produksi tetap berasal dari API be-bsd.
 
 ## [ ] BSD-118 · Pengingat pemilahan mingguan pilot Cikutra/Widyatama
 **BE + FE** · S5 · 3 SP · Prasyarat: BSD-114
