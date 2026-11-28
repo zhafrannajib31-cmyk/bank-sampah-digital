@@ -4,7 +4,7 @@ import { StepScreen } from "@/features/nasabah/step-screen";
 
 type Role = "nasabah" | "petugas";
 
-// Isi mengikuti aturan bisnis: estimasi vs berat aktual, nilai dihitung server, saldo bukan dana cair.
+// Isi mengikuti aturan bisnis: estimasi vs berat aktual, nilai dihitung server, saldo insentif dapat dicairkan (simulasi).
 const faqs: Record<Role, { q: string; a: string }[]> = {
   nasabah: [
     {
@@ -16,8 +16,8 @@ const faqs: Record<Role, { q: string; a: string }[]> = {
       a: "Setelah petugas menimbang dan mengonfirmasi transaksi. Statusnya berubah dari Menunggu, Diproses, lalu Selesai.",
     },
     {
-      q: "Apakah saldo bisa ditarik?",
-      a: "Belum. Saldo adalah catatan nilai setoran, bukan dana yang bisa dicairkan ke rekening atau e-wallet.",
+      q: "Apakah saldo bisa dicairkan?",
+      a: "Ya. Saldo insentif (termasuk promo/referral) dapat dicairkan ke e-wallet atau rekening. Payment Gateway masih mode simulasi, dengan pengecekan saldo dan kunci idempotensi di server.",
     },
     {
       q: "Kenapa setoran saya dibatalkan?",

@@ -8,7 +8,7 @@ import { usePrototype } from "@/features/nasabah/prototype-store";
 import { StepNext, StepScreen } from "@/features/nasabah/step-screen";
 import type { DepositStatus } from "@/features/nasabah/types";
 
-/** Halaman saldo nasabah. Tampilkan total nilai setoran, bukan uang yang bisa ditarik. */
+/** Halaman saldo nasabah: saldo insentif dapat dicairkan (mode simulasi Payment Gateway). */
 export default function SaldoPage() {
   const { deposits } = usePrototype();
 
@@ -19,13 +19,13 @@ export default function SaldoPage() {
     <StepScreen>
       <StepHeader
         title="Saldo"
-        subtitle="Total nilai setoran"
+        subtitle="Saldo insentif & promo"
         backHref="/nasabah"
       />
       <div className="rounded-2xl border border-black/5 bg-white p-4 shadow-sm">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs text-black/60">Total nilai setoran (riwayat selesai)</p>
+            <p className="text-xs text-black/60">Total nilai setoran selesai</p>
             <p className="text-2xl font-bold tracking-[-0.5px] text-black">
               Rp {formatRupiah(saldo)}
             </p>
@@ -38,7 +38,7 @@ export default function SaldoPage() {
           </div>
         </div>
         <p className="mt-3 text-[11px] text-black/60">
-          * Nilai akumulatif transaksi selesai. BUKAN dana yang bisa ditarik.
+          * Saldo insentif dapat dicairkan ke e-wallet/rekening. Mode simulasi; rincian promo dan penarikan menyusul.
         </p>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">

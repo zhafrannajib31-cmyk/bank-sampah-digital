@@ -2,10 +2,11 @@ import { Injectable, NotFoundException, ForbiddenException, BadRequestException,
 import { Decimal } from '@prisma/client-runtime-utils';
 import { PrismaService } from '../../common/prisma.service';
 import { UnitAccessService } from '../../common/services/unit-access.service';
-import { depositTotals, lineTotalOf } from '../deposits/deposit-totals';
+import { calculateNetValue, depositTotals, lineTotalOf } from '../deposits/deposit-totals';
 import { CorrectTransactionDto } from './dto/transaction-action.dto';
 
-const SALDO_KETERANGAN = 'Catatan nilai setoran, bukan dana yang dapat ditarik.';
+const SALDO_KETERANGAN =
+  'Saldo insentif setoran (+ promo) yang dapat dicairkan ke e-wallet/rekening (mode simulasi).';
 
 @Injectable()
 export class TransactionService {
@@ -47,6 +48,8 @@ export class TransactionService {
       unitName: t.unit?.name,
       totalWeight: t.totalWeight,
       totalValue: t.totalValue,
+      pickupFee: t.pickupFee,
+      netValue: t.netValue,
       confirmedBy: t.confirmedBy,
       confirmedAt: t.confirmedAt,
       status: t.status,
@@ -96,6 +99,8 @@ export class TransactionService {
       unitServiceStatus: t.unit?.serviceStatus,
       totalWeight: t.totalWeight,
       totalValue: t.totalValue,
+      pickupFee: t.pickupFee,
+      netValue: t.netValue,
       confirmedBy: t.confirmedBy,
       confirmedAt: t.confirmedAt,
       status: t.status,
@@ -240,11 +245,12 @@ export class TransactionService {
       return change ? { ...item, actualWeight: change.actualWeight, lineTotal: change.lineTotal } : item;
     });
     const { totalWeight, totalValue } = depositTotals(correctedItems);
+    const netValue = calculateNetValue(totalValue, transaction.pickupFee);
 
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.transaction.updateMany({
         where: { id, status: 'active' },
-        data: { status: 'corrected', totalWeight, totalValue },
+        data: { status: 'corrected', totalWeight, totalValue, netValue },
       });
       if (count === 0) {
         throw new ConflictException({ code: 'DUPLICATE', message: 'Transaksi sudah dibatalkan atau dikoreksi.' });
@@ -279,17 +285,37 @@ export class TransactionService {
     return this.getTransactionDetail(id, transaction.customerId);
   }
 
-  /** Satu baris transaksi menyumbang nilai sekali; batal tidak ikut, koreksi pakai nilai baru. */
-  private async currentSaldo(db: Pick<PrismaService, 'transaction'>, customerId: string) {
-    const result = await db.transaction.aggregate({
-      where: { customerId, status: { in: ['active', 'corrected'] } },
-      _sum: { totalValue: true },
-    });
-    return result._sum.totalValue ?? new Decimal(0);
+  /** Saldo = net transaksi sah + klaim promo - penarikan (pending/processing/success). */
+  private async currentSaldo(
+    db: Pick<PrismaService, 'transaction' | 'promoClaim' | 'withdrawal'>,
+    customerId: string,
+  ) {
+    const [txAgg, promoAgg, wdAgg] = await Promise.all([
+      db.transaction.aggregate({
+        where: { customerId, status: { in: ['active', 'corrected'] } },
+        _sum: { netValue: true },
+      }),
+      db.promoClaim.aggregate({
+        where: { userId: customerId },
+        _sum: { amount: true },
+      }),
+      db.withdrawal.aggregate({
+        where: { userId: customerId, status: { in: ['pending', 'processing', 'success'] } },
+        _sum: { amount: true },
+      }),
+    ]);
+    const txNet = txAgg._sum.netValue ?? new Decimal(0);
+    const promoSum = promoAgg._sum.amount ?? new Decimal(0);
+    const wdSum = wdAgg._sum.amount ?? new Decimal(0);
+    const saldo = txNet.plus(promoSum).minus(wdSum);
+    return saldo.isNegative() ? new Decimal(0) : saldo;
   }
 
-  /** Saldo tersimpan diselaraskan dengan sumber transaksi sekali per aksi (BSD-62). */
-  private async refreshSaldo(tx: Pick<PrismaService, 'transaction' | 'user'>, customerId: string) {
+  /** Saldo tersimpan diselaraskan dengan sumber transaksi, promo, & penarikan (BSD-62). */
+  private async refreshSaldo(
+    tx: Pick<PrismaService, 'transaction' | 'promoClaim' | 'withdrawal' | 'user'>,
+    customerId: string,
+  ) {
     await tx.user.update({
       where: { id: customerId },
       data: { saldo: await this.currentSaldo(tx, customerId) },
@@ -305,6 +331,8 @@ export class TransactionService {
       unitAddress: transaction.unit?.address,
       totalWeight: transaction.totalWeight,
       totalValue: transaction.totalValue,
+      pickupFee: transaction.pickupFee,
+      netValue: transaction.netValue,
       confirmedBy: transaction.confirmedBy,
       confirmedAt: transaction.confirmedAt,
       status: transaction.status,

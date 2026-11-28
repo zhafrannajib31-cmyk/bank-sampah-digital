@@ -11,7 +11,12 @@ import {
   formatRupiah,
   formatWeight,
 } from "@/features/nasabah/format";
-import { acceptDeposit, usePetugasDeposits } from "@/features/petugas/store";
+import {
+  acceptDeposit,
+  assignCourierDeposit,
+  updateDepositTracking,
+  usePetugasDeposits,
+} from "@/features/petugas/store";
 import { userMessage } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useOnline } from "@/lib/use-online";
@@ -58,7 +63,9 @@ export default function DetailPengajuanPage() {
     {
       icon: "/nasabah/detail-map-pin.svg",
       label: "Metode setoran",
-      value: pickup ? "Jemput oleh petugas (segera hadir)" : `Antar sendiri ke ${deposit.unitName}`,
+      value: pickup
+        ? `Jemput di Lokasi · ${deposit.pickupAddress ?? "Alamat nasabah"}`
+        : `Antar sendiri ke ${deposit.unitName}`,
     },
     {
       icon: "/nasabah/detail-clock.svg",
@@ -76,6 +83,9 @@ export default function DetailPengajuanPage() {
       `Est. ${formatRupiah(item.estimatedValue)}`,
     ]),
     ["Total estimasi", formatRupiah(deposit.estimatedTotal)],
+    ...(pickup
+      ? ([["Ongkos jemput", formatRupiah(deposit.pickupFee ?? 0)]] as [string, string][])
+      : []),
     ["Status", meta.label],
   ];
 
@@ -83,8 +93,24 @@ export default function DetailPengajuanPage() {
     setAccepting(true);
     setAcceptError(null);
     try {
-      await acceptDeposit(deposit.id);
+      if (pickup) {
+        await assignCourierDeposit(deposit.id);
+      } else {
+        await acceptDeposit(deposit.id);
+      }
       router.push(`/petugas/pengajuan/${deposit.id}/periksa`);
+    } catch (cause) {
+      setAcceptError(userMessage(cause));
+      setAccepting(false);
+    }
+  };
+
+  const onMarkArrived = async () => {
+    setAccepting(true);
+    setAcceptError(null);
+    try {
+      await updateDepositTracking(deposit.id, "tiba_di_lokasi", 0);
+      setAccepting(false);
     } catch (cause) {
       setAcceptError(userMessage(cause));
       setAccepting(false);
@@ -199,29 +225,43 @@ export default function DetailPengajuanPage() {
               </button>
               <button
                 type="button"
-                disabled={pickup || !online || accepting}
-                title={pickup ? "Penjemputan belum didukung" : online ? undefined : "Sedang offline"}
+                disabled={!online || accepting}
+                title={online ? undefined : "Sedang offline"}
                 onClick={onAccept}
                 className="flex h-[53px] min-w-0 flex-1 items-center justify-center rounded-full bg-primary text-[14px] font-bold text-foreground shadow-[0_7px_14px_rgba(0,200,75,0.19)] hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {accepting ? "Memproses…" : "Terima & Periksa"}
+                {accepting ? "Memproses…" : pickup ? "Ambil Jemputan & Proses" : "Terima & Periksa"}
               </button>
             </>
           ) : (
-            <Link
-              href={
-                deposit.status === "diproses"
-                  ? `/petugas/pengajuan/${deposit.id}/${
-                      deposit.items.some((item) => item.actualWeight === undefined)
-                        ? "periksa"
-                        : "hasil"
-                    }`
-                  : "/petugas/antrean"
-              }
-              className="flex h-[53px] min-w-0 flex-1 items-center justify-center rounded-full bg-primary text-[14px] font-bold text-foreground shadow-[0_7px_14px_rgba(0,200,75,0.19)] hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none"
-            >
-              {deposit.status === "diproses" ? "Lanjutkan Proses" : "Kembali ke Antrean"}
-            </Link>
+            <div className="flex flex-1 gap-2">
+              {pickup &&
+              deposit.status === "diproses" &&
+              deposit.pickupStatus !== "tiba_di_lokasi" ? (
+                <button
+                  type="button"
+                  disabled={!online || accepting}
+                  onClick={onMarkArrived}
+                  className="flex h-[53px] shrink-0 items-center justify-center rounded-full border border-accent bg-blue-light px-4 text-[13px] font-bold text-blue-dark disabled:opacity-60"
+                >
+                  Tiba di Lokasi
+                </button>
+              ) : null}
+              <Link
+                href={
+                  deposit.status === "diproses"
+                    ? `/petugas/pengajuan/${deposit.id}/${
+                        deposit.items.some((item) => item.actualWeight === undefined)
+                          ? "periksa"
+                          : "hasil"
+                      }`
+                    : "/petugas/antrean"
+                }
+                className="flex h-[53px] min-w-0 flex-1 items-center justify-center rounded-full bg-primary text-[14px] font-bold text-foreground shadow-[0_7px_14px_rgba(0,200,75,0.19)] hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none"
+              >
+                {deposit.status === "diproses" ? "Lanjutkan Proses" : "Kembali ke Antrean"}
+              </Link>
+            </div>
           )}
         </div>
       </div>

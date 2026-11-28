@@ -39,7 +39,7 @@ export default function SaldoPage() {
       <header className="h-[154px] bg-white px-5 pt-[50px]">
         <h1 className="text-[22px] leading-[28px] font-bold text-heading">Saldo Setoran</h1>
         <p className="text-[12px] leading-[16px] text-[#64766d]">
-          Catatan nilai setoran, bukan dana yang bisa ditarik
+          Saldo insentif dapat dicairkan (simulasi)
         </p>
       </header>
 
@@ -64,7 +64,7 @@ export default function SaldoPage() {
             <Asset src="/nasabah/line-card.svg" width={298.5} height={0.5} className="w-full" />
             <p className="flex items-center gap-[6px] font-jakarta text-[12px] leading-[18px]">
               <Asset src="/nasabah/icon-leaf-sm.svg" width={11.33} height={11.33} />
-              Catatan nilai setoran, bukan dana yang bisa ditarik
+              Saldo insentif dapat dicairkan (simulasi)
             </p>
           </div>
         </section>

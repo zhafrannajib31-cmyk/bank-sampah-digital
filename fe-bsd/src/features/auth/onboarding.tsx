@@ -330,7 +330,7 @@ function SlideThree() {
         title="Sampahmu Jadi Lebih"
         tight
         accent={<span className="text-green-dark-hover">Bernilai</span>}
-        body="Setoranmu tercatat sebagai saldo setoran. Saldo adalah catatan nilai setoran, bukan dana yang bisa ditarik atau dicairkan."
+        body="Setoranmu tercatat sebagai saldo insentif. Saldo dapat dicairkan ke dompet digital atau rekening (mode simulasi)."
       />
       <ul className="mx-auto mt-[17px] flex gap-[10px]">
         <Chip

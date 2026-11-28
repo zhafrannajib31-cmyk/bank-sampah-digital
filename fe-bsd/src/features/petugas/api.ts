@@ -1,6 +1,6 @@
 import { request } from "@/lib/api";
-import { toDeposit, type ApiCategory, type ApiDeposit } from "@/features/nasabah/api";
-import type { Deposit } from "@/features/nasabah/types";
+import { toDeposit, type ApiCategory, type ApiDeposit, type ApiTrackingResponse } from "@/features/nasabah/api";
+import type { Deposit, PickupStatus } from "@/features/nasabah/types";
 
 /** Respons `GET /deposits/petugas`: pengajuan unit + identitas nasabah pengaju. */
 export interface ApiPetugasDeposit extends ApiDeposit {
@@ -55,5 +55,25 @@ export const petugasApi = {
       body: { idempotencyKey },
       idempotencyKey,
     }),
+  reject: (id: string, reason: string) =>
+    request<ApiPetugasDeposit>(`/deposits/${id}/tolak`, {
+      method: "PATCH",
+      body: { reason },
+    }),
+  assignCourier: (id: string) =>
+    request<ApiTrackingResponse>(`/deposits/${id}/assign-courier`, { method: "PATCH" }),
+  updateTracking: (
+    id: string,
+    payload: { status: PickupStatus; etaMinutes?: number; note?: string },
+  ) =>
+    request<ApiTrackingResponse>(`/deposits/${id}/tracking`, {
+      method: "PATCH",
+      body: payload,
+    }),
+  verifyQr: (id: string, qrToken: string) =>
+    request<{ valid: boolean; depositId: string; code: string; verifiedAt: string }>(
+      `/deposits/${id}/verify-qr`,
+      { method: "POST", body: { qrToken } },
+    ),
   categories: () => request<ApiCategory[]>("/waste-categories"),
 };

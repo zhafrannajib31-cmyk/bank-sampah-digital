@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Asset } from "@/components/ui";
+import { nasabahApi } from "./api";
 import { depositActualWeight } from "./deposit-ui";
 import { formatRupiah, formatWeight } from "./format";
 import type { Deposit } from "./types";
@@ -12,15 +13,30 @@ const QR_SECONDS = 300;
 const clock = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
-/** Hasil timbang petugas + QR (simulasi) untuk dipindai petugas. Nilai di sini sementara, final setelah konfirmasi. */
+/** Hasil timbang petugas + QR dinamis untuk dipindai petugas. Nilai di sini sementara, final setelah konfirmasi. */
 export function HasilTimbang({ deposit }: { deposit: Deposit }) {
   const [left, setLeft] = useState(QR_SECONDS);
+  const [qrToken, setQrToken] = useState(deposit.qrToken ?? deposit.code);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     if (left <= 0) return;
     const timer = setTimeout(() => setLeft((value) => value - 1), 1000);
     return () => clearTimeout(timer);
   }, [left]);
+
+  async function reloadQr() {
+    setRefreshing(true);
+    try {
+      const res = await nasabahApi.refreshQr(deposit.id);
+      setQrToken(res.qrToken);
+      setLeft(QR_SECONDS);
+    } catch {
+      setLeft(QR_SECONDS);
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   const total = deposit.items.reduce((sum, item) => sum + (item.finalValue ?? 0), 0);
 
@@ -104,10 +120,11 @@ export function HasilTimbang({ deposit }: { deposit: Deposit }) {
                 <p className="text-[13px] font-semibold text-heading">QR kedaluwarsa</p>
                 <button
                   type="button"
-                  onClick={() => setLeft(QR_SECONDS)}
-                  className="h-11 rounded-full bg-primary px-5 text-[13px] font-bold text-foreground focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                  disabled={refreshing}
+                  onClick={() => void reloadQr()}
+                  className="h-11 rounded-full bg-primary px-5 text-[13px] font-bold text-foreground focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-60"
                 >
-                  Muat Ulang QR
+                  {refreshing ? "Memuat…" : "Muat Ulang QR"}
                 </button>
               </div>
             )}
@@ -123,7 +140,9 @@ export function HasilTimbang({ deposit }: { deposit: Deposit }) {
               <>Kedaluwarsa · {deposit.code}</>
             )}
           </p>
-          <p className="text-[12px] text-subtle">QR contoh (simulasi)</p>
+          <p className="rounded-md bg-canvas px-2.5 py-1 font-mono text-[11px] font-semibold text-heading">
+            Token QR: {qrToken}
+          </p>
         </section>
 
         <div className="flex items-start gap-[10px] rounded-[15px] bg-info-bg px-[15px] py-3">

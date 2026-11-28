@@ -1,5 +1,14 @@
 import { request } from "@/lib/api";
-import type { BankUnit, Deposit, DepositDraft, DepositStatus, NasabahProfile, WasteCategory } from "./types";
+import type {
+  BankUnit,
+  Deposit,
+  DepositDraft,
+  DepositStatus,
+  NasabahProfile,
+  PickupStatus,
+  PickupTrackingPoint,
+  WasteCategory,
+} from "./types";
 
 /** Query daftar unit yang didukung be-bsd (BSD-45). */
 export interface UnitQuery {
@@ -52,20 +61,53 @@ export interface ApiDeposit {
   unitId: string;
   unitName: string | null;
   unitAddress: string | null;
+  depositMethod?: "dropoff" | "pickup";
   status: DepositStatus;
+  pickupStatus?: PickupStatus | null;
+  pickupAddress?: string | null;
+  pickupLatitude?: string | null;
+  pickupLongitude?: string | null;
+  pickupNotes?: string | null;
+  scheduledPickupAt?: string | null;
+  pickupFee?: string;
+  courierName?: string | null;
+  courierPhone?: string | null;
+  qrToken?: string | null;
+  qrExpiresAt?: string | null;
   submittedAt: string;
   cancelledAt: string | null;
   cancellationReason: string | null;
+  notes?: string | null;
   estimatedTotal: string;
+  estimatedNetTotal?: string;
   items: ApiDepositItem[];
+  trackings?: PickupTrackingPoint[];
 }
 
 export interface ApiTransaction {
   id: string;
   depositId: string;
   totalValue: string;
+  pickupFee?: string;
+  netValue?: string;
   confirmedAt: string;
   saldo: string;
+}
+
+export interface ApiTrackingResponse {
+  depositId: string;
+  code: string;
+  depositMethod: "dropoff" | "pickup";
+  pickupStatus: PickupStatus | null;
+  pickupAddress: string | null;
+  pickupLatitude: string | null;
+  pickupLongitude: string | null;
+  scheduledPickupAt: string | null;
+  pickupFee: string;
+  unit: { id: string; name: string; address: string; latitude: string | null; longitude: string | null } | null;
+  courier: { id: string; name: string; phone: string | null } | null;
+  isSimulated: boolean;
+  trackings: PickupTrackingPoint[];
 }
 
 const num = (value: string | null): number | null => (value === null ? null : Number(value));
@@ -104,6 +146,7 @@ export function toCategory(category: ApiCategory, price: ApiPrice | undefined): 
 }
 
 export function toDeposit(deposit: ApiDeposit, transaction?: ApiTransaction): Deposit {
+  const pickupFee = deposit.pickupFee ? Number(deposit.pickupFee) : 0;
   return {
     id: deposit.id,
     code: deposit.code,
@@ -111,12 +154,28 @@ export function toDeposit(deposit: ApiDeposit, transaction?: ApiTransaction): De
     unitName: deposit.unitName ?? "Bank Sampah",
     unitAddress: deposit.unitAddress ?? "",
     status: deposit.status,
+    method: deposit.depositMethod === "pickup" ? "pickup" : "antar",
+    pickupStatus: deposit.pickupStatus ?? null,
+    pickupAddress: deposit.pickupAddress ?? undefined,
+    pickupLatitude: deposit.pickupLatitude ?? null,
+    pickupLongitude: deposit.pickupLongitude ?? null,
+    pickupNotes: deposit.pickupNotes ?? undefined,
+    scheduledPickupAt: deposit.scheduledPickupAt ?? undefined,
+    pickupFee,
+    courierName: deposit.courierName ?? undefined,
+    courierPhone: deposit.courierPhone ?? undefined,
+    qrToken: deposit.qrToken ?? null,
+    qrExpiresAt: deposit.qrExpiresAt ?? null,
+    customerNote: deposit.notes ?? deposit.pickupNotes ?? undefined,
     submittedAt: deposit.submittedAt,
     estimatedTotal: Number(deposit.estimatedTotal),
+    estimatedNetTotal: deposit.estimatedNetTotal ? Number(deposit.estimatedNetTotal) : undefined,
     finalTotal: transaction ? Number(transaction.totalValue) : undefined,
+    finalNetTotal: transaction?.netValue ? Number(transaction.netValue) : undefined,
     completedAt: transaction?.confirmedAt,
     cancellationReason: deposit.cancellationReason ?? undefined,
     cancelledAt: deposit.cancelledAt ?? undefined,
+    trackings: deposit.trackings,
     items: deposit.items.map((item) => ({
       id: item.id,
       categoryId: item.categoryId,
@@ -161,18 +220,29 @@ export const nasabahApi = {
   createDeposit: (draft: DepositDraft, idempotencyKey?: string) =>
     request<ApiDeposit>("/deposits", {
       method: "POST",
-      // be-bsd menerima berat estimasi sebagai string desimal.
+      // be-bsd menerima berat estimasi sebagai string desimal dan menghitung pickupFee di server.
       body: {
         unitId: draft.unitId,
+        depositMethod: draft.depositMethod ?? "dropoff",
+        pickupAddress: draft.depositMethod === "pickup" ? draft.pickupAddress : undefined,
+        pickupLatitude: draft.depositMethod === "pickup" ? draft.pickupLatitude : undefined,
+        pickupLongitude: draft.depositMethod === "pickup" ? draft.pickupLongitude : undefined,
+        pickupNotes: draft.depositMethod === "pickup" ? draft.pickupNotes : undefined,
+        scheduledPickupAt: draft.depositMethod === "pickup" ? draft.scheduledPickupAt : undefined,
+        notes: draft.notes,
         items: draft.items.map((item) => ({
           categoryId: item.categoryId,
           estimatedWeight: String(item.estimatedWeight),
         })),
       },
-      // shortcut: be-bsd belum menyimpan kunci idempotensi pengajuan; retry setelah
-      // respons hilang bisa membuat pengajuan ganda. Upgrade saat BSD-49 ditambah kolom kunci.
       idempotencyKey,
     }),
+  tracking: (id: string) => request<ApiTrackingResponse>(`/deposits/${id}/tracking`),
+  refreshQr: (id: string) =>
+    request<{ depositId: string; code: string; qrToken: string; qrExpiresAt: string }>(
+      `/deposits/${id}/qr`,
+      { method: "POST" },
+    ),
   cancelDeposit: (id: string, reason: string) =>
     request<ApiDeposit>(`/deposits/${id}/batal`, { method: "PATCH", body: { reason } }),
   /** Profil nasabah (read + update). */

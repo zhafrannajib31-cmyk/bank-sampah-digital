@@ -7,6 +7,7 @@ import { Asset, ErrorState, StepActions, StepHeader } from "@/components/ui";
 import { CategoryTile, CheckBadge } from "@/features/nasabah/category-tile";
 import { StepScreen } from "@/features/nasabah/step-screen";
 import { rejectDeposit, usePetugasDeposits } from "@/features/petugas/store";
+import { userMessage } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { OFFLINE_MESSAGE } from "@/lib/use-online";
 
@@ -43,6 +44,7 @@ export default function TolakPengajuanPage() {
   const [reasonId, setReasonId] = useState<string>("jenis");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const backHref = `/petugas/pengajuan/${id}`;
 
@@ -63,7 +65,7 @@ export default function TolakPengajuanPage() {
 
   const reason = reasons.find((item) => item.id === reasonId) ?? reasons[0];
 
-  function submit() {
+  async function submit() {
     if (!deposit) return;
     if (!navigator.onLine) {
       setError(OFFLINE_MESSAGE);
@@ -74,8 +76,18 @@ export default function TolakPengajuanPage() {
       setError(`Tulis alasan minimal ${MIN_NOTE} karakter.`);
       return;
     }
-    rejectDeposit(deposit.id, reason.id === "lainnya" ? text : `${reason.title}: ${reason.text}`);
-    router.replace("/petugas/antrean");
+    setSubmitting(true);
+    setError(null);
+    try {
+      await rejectDeposit(
+        deposit.id,
+        reason.id === "lainnya" ? text : `${reason.title}: ${reason.text}`,
+      );
+      router.replace("/petugas/antrean");
+    } catch (cause) {
+      setError(userMessage(cause));
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -178,10 +190,11 @@ export default function TolakPengajuanPage() {
         </div>
         <button
           type="button"
-          onClick={submit}
-          className="flex h-[50px] w-full items-center justify-center gap-1 rounded-[10px] bg-danger font-sans text-[14px] font-bold text-white transition-colors hover:bg-danger-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none"
+          disabled={submitting}
+          onClick={() => void submit()}
+          className="flex h-[50px] w-full items-center justify-center gap-1 rounded-[10px] bg-danger font-sans text-[14px] font-bold text-white transition-colors hover:bg-danger-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-60"
         >
-          Tolak Pengajuan
+          {submitting ? "Menolak…" : "Tolak Pengajuan"}
           <Asset src="/onboarding/icon-arrow-white.svg" width={13.3333} height={13.3333} />
         </button>
       </StepActions>

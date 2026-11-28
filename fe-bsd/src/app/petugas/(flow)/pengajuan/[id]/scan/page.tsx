@@ -7,19 +7,23 @@ import { Asset, ErrorState } from "@/components/ui";
 import { depositActualWeight } from "@/features/nasabah/deposit-ui";
 import { formatRupiah, formatWeight } from "@/features/nasabah/format";
 import { StepScreen } from "@/features/nasabah/step-screen";
+import { petugasApi } from "@/features/petugas/api";
 import { usePetugasDeposits } from "@/features/petugas/store";
+import { userMessage } from "@/lib/api";
 
 const QR_SECONDS = 272;
 const clock = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
-/** Scan QR nasabah. Pemindaian kamera belum dipasang: tombol "Pindai QR" mensimulasikan QR valid. */
+/** Scan / verifikasi QR nasabah ke backend sebelum konfirmasi transaksi. */
 export default function ScanQrPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const deposit = usePetugasDeposits().find((candidate) => candidate.id === id);
   const [left, setLeft] = useState(QR_SECONDS);
   const [scanning, setScanning] = useState(false);
+  const [qrInput, setQrInput] = useState("");
+  const [scanError, setScanError] = useState<string | null>(null);
   const weighed =
     deposit?.status === "diproses" &&
     deposit.items.every((item) => item.actualWeight !== undefined);
@@ -46,9 +50,18 @@ export default function ScanQrPage() {
 
   const total = deposit.items.reduce((sum, item) => sum + (item.finalValue ?? 0), 0);
 
-  function scan() {
+  async function scan() {
+    if (!deposit) return;
+    const tokenToVerify = qrInput.trim() || deposit.qrToken || deposit.code;
     setScanning(true);
-    setTimeout(() => router.push(`/petugas/pengajuan/${id}/konfirmasi`), 700);
+    setScanError(null);
+    try {
+      await petugasApi.verifyQr(deposit.id, tokenToVerify);
+      router.push(`/petugas/pengajuan/${id}/konfirmasi`);
+    } catch (cause) {
+      setScanError(userMessage(cause));
+      setScanning(false);
+    }
   }
 
   return (
@@ -137,7 +150,22 @@ export default function ScanQrPage() {
               <>Kedaluwarsa · minta nasabah memuat ulang QR</>
             )}
           </p>
-          <p className="text-[12px] text-subtle">Pemindaian kamera disimulasikan (data contoh)</p>
+          <p className="text-[12px] text-subtle">Pemindaian kamera disimulasikan (verifikasi token via API)</p>
+          <input
+            type="text"
+            value={qrInput}
+            onChange={(event) => {
+              setQrInput(event.target.value);
+              setScanError(null);
+            }}
+            placeholder={`Opsional: masukkan token QR atau ${deposit.code}`}
+            className="mt-2 w-full rounded-[12px] border border-line bg-canvas px-3 py-2 text-center font-mono text-[12px] text-heading"
+          />
+          {scanError ? (
+            <p role="alert" className="mt-2 text-[12px] font-semibold text-danger">
+              {scanError}
+            </p>
+          ) : null}
         </section>
 
         <div className="flex items-start gap-[10px] rounded-[15px] bg-info-bg px-[15px] py-3">

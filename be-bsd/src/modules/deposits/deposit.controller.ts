@@ -16,6 +16,7 @@ import { DepositService } from './deposit.service';
 import { CreateDepositDto } from './dto/create-deposit.dto';
 import { UpdateWeightDto } from './dto/update-weight.dto';
 import { ConfirmTransactionDto } from './dto/confirm-transaction.dto';
+import { UpdatePickupTrackingDto, VerifyQrDto } from './dto/pickup-tracking.dto';
 
 @ApiTags('deposits')
 @Controller('deposits')
@@ -178,5 +179,78 @@ export class DepositController {
       throw new Error('Petugas ID not found in token');
     }
     return this.depositService.confirmTransaction(id, petugasId, body.idempotencyKey);
+  }
+
+  @Patch(':id/tolak')
+  @ApiOperation({ summary: 'Tolak/batalkan pengajuan dengan alasan (petugas)' })
+  @UseGuards(RoleGuard)
+  @Roles('petugas')
+  async reject(
+    @Param('id') id: string,
+    @Req() req: any,
+    @Body() body: { reason: string },
+  ) {
+    const petugasId = req.user?.sub;
+    if (!petugasId) throw new Error('Petugas ID not found in token');
+    return this.depositService.rejectByPetugas(id, petugasId, body.reason);
+  }
+
+  @Patch(':id/assign-courier')
+  @ApiOperation({ summary: 'Petugas mengambil tugas jemput dan menuju lokasi (simulasi)' })
+  @UseGuards(RoleGuard)
+  @Roles('petugas')
+  async assignCourier(@Param('id') id: string, @Req() req: any) {
+    const petugasId = req.user?.sub;
+    if (!petugasId) throw new Error('Petugas ID not found in token');
+    return this.depositService.assignCourier(id, petugasId);
+  }
+
+  @Patch(':id/tracking')
+  @ApiOperation({ summary: 'Perbarui status/posisi live tracking kurir (simulasi)' })
+  @UseGuards(RoleGuard)
+  @Roles('petugas')
+  async updateTracking(
+    @Param('id') id: string,
+    @Req() req: any,
+    @Body() dto: UpdatePickupTrackingDto,
+  ) {
+    const petugasId = req.user?.sub;
+    if (!petugasId) throw new Error('Petugas ID not found in token');
+    return this.depositService.updateTracking(id, petugasId, dto);
+  }
+
+  @Get(':id/tracking')
+  @ApiOperation({ summary: 'Lihat status & linimasa tracking kurir penjemputan' })
+  @UseGuards(RoleGuard)
+  @Roles('nasabah', 'petugas', 'admin')
+  async getTracking(@Param('id') id: string, @Req() req: any) {
+    const userId = req.user?.sub;
+    const role = req.user?.role;
+    if (!userId) throw new Error('User ID not found in token');
+    return this.depositService.getTracking(id, userId, role);
+  }
+
+  @Post(':id/qr')
+  @ApiOperation({ summary: 'Muat ulang token QR transaksi nasabah' })
+  @UseGuards(RoleGuard)
+  @Roles('nasabah')
+  async refreshQr(@Param('id') id: string, @Req() req: any) {
+    const customerId = req.user?.sub;
+    if (!customerId) throw new Error('Customer ID not found in token');
+    return this.depositService.refreshQr(id, customerId);
+  }
+
+  @Post(':id/verify-qr')
+  @ApiOperation({ summary: 'Verifikasi QR Code transaksi nasabah (petugas)' })
+  @UseGuards(RoleGuard)
+  @Roles('petugas')
+  async verifyQr(
+    @Param('id') id: string,
+    @Req() req: any,
+    @Body() dto: VerifyQrDto,
+  ) {
+    const petugasId = req.user?.sub;
+    if (!petugasId) throw new Error('Petugas ID not found in token');
+    return this.depositService.verifyQr(id, petugasId, dto.qrToken);
   }
 }

@@ -86,7 +86,7 @@ export function SetoranSelesai({ deposit, deposits }: { deposit: Deposit; deposi
             <span className="text-[22px] text-[#005f29]">{formatRupiah(now)}</span>
           </div>
           <p className="mt-2 text-[12px] leading-[17px] text-[#5f6e66]">
-            Saldo adalah catatan nilai setoran dan belum dapat dicairkan ke rekening atau e-wallet.
+            Saldo insentif dapat dicairkan ke e-wallet/rekening (simulasi Payment Gateway).
           </p>
         </section>
 

@@ -1272,6 +1272,52 @@ Selesai kalau:
 - [ ] Alur utama diuji di perangkat iOS dan temuan dicatat
 
 
+# E16 · Penyelarasan BMC (revisi Product Owner 29 Nov 2026)
+
+## [x] BSD-114 · Stabilisasi baseline ruang lingkup BMC
+**FE + BE** · S5 · 3 SP · Umbrella audit dan stabilisasi draft sebelum task turunan
+
+Boleh sentuh: `AGENTS.md`, `be-bsd/`, `fe-bsd/`, `docs/`
+
+Selesai kalau:
+- [x] Modul pencairan terdaftar di `AppModule`, Prisma client ter-generate dari schema BMC, dan lint/test/build FE+BE lulus
+- [x] Fee jemput dihitung server (Rp0 drop-off; Rp5.000–Rp10.000 pickup) dengan unit test; snapshot harga transaksi lama tidak berubah
+- [x] Skema/migrasi/DTO pickup memuat alamat, koordinat, jadwal, kurir, dan tracking; seed simulasi pilot Cikutra/Widyatama tersedia
+- [x] Copy saldo FE konsisten: saldo insentif dapat dicairkan (simulasi); label "bukan dana yang bisa ditarik" dihapus
+- [x] Sisa pekerjaan dicatat sebagai BSD-115–BSD-118
+
+Catatan: Google Maps/live tracking dan Payment Gateway memakai mode simulasi, tanpa API key atau dependency baru.
+
+## [ ] BSD-115 · UI pencairan saldo dan klaim promo/referral nasabah
+**FE** · S5 · 5 SP · Prasyarat: BSD-114
+
+Selesai kalau:
+- [ ] Nasabah dapat mengajukan pencairan ke GoPay/OVO/ShopeePay/rekening dengan nominal, kanal, dan kunci idempotensi
+- [ ] Bonus saldo awal Rp5.000 dan referral Rp5.000 dapat diklaim dengan status yang jelas
+- [ ] Saldo tampil dari API (net transaksi + promo − penarikan), bukan hitungan lokal; mode simulasi ditandai
+
+## [ ] BSD-116 · Penjualan off-taker, margin Rp2.000/kg, dan laporan MIS backend
+**BE** · S5 · 5 SP · Prasyarat: BSD-114
+
+Selesai kalau:
+- [ ] Pencatatan penjualan ke off-taker menyimpan harga jual dan margin Rp2.000/kg dengan perhitungan di server
+- [ ] Stok sorting hub hingga pabrik, tren jenis sampah, dan laba-rugi pengelola tersedia lewat API dengan otorisasi admin
+- [ ] Trigger saldo PostgreSQL dan `refreshSaldo` manual tidak menyebabkan pembaruan ganda
+
+## [ ] BSD-117 · Dashboard admin MIS
+**FE** · S5 · 5 SP · Prasyarat: BSD-116
+
+Selesai kalau:
+- [ ] Halaman admin tidak placeholder dan menampilkan stok, tren jenis sampah, serta laba-rugi dari API
+- [ ] Data simulasi diberi label jelas dan state loading/error tersedia
+
+## [ ] BSD-118 · Pengingat pemilahan mingguan pilot Cikutra/Widyatama
+**BE + FE** · S5 · 3 SP · Prasyarat: BSD-114
+
+Selesai kalau:
+- [ ] Scheduler mingguan menghasilkan pengingat pemilahan untuk area pilot dengan data simulasi
+- [ ] Jadwal dan status pengingat dapat dilihat nasabah serta diverifikasi dengan test
+
 ---
 
 ## Panduan eksekusi backlog untuk tim

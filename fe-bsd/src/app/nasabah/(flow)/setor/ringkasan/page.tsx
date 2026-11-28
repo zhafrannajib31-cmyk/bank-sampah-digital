@@ -90,6 +90,9 @@ export default function RingkasanSetoranPage() {
   }
 
   const totalWeight = estimate.items.reduce((sum, item) => sum + item.estimatedWeight, 0);
+  const isPickup = draft.depositMethod === "pickup";
+  const estimatedPickupFee = isPickup ? 7500 : 0;
+  const estimatedNet = Math.max(0, estimate.total - estimatedPickupFee);
 
   return (
     <StepScreen>
@@ -103,7 +106,16 @@ export default function RingkasanSetoranPage() {
           Sampah yang Disetorkan
         </h2>
         <p className="text-[12px] leading-[17px] text-black/70">
-          Antar sendiri ke <span className="font-semibold text-black">{unit.name}</span>
+          {isPickup ? (
+            <>
+              Dijemput kurir dari <span className="font-semibold text-black">{unit.name}</span> ·{" "}
+              {draft.pickupAddress}
+            </>
+          ) : (
+            <>
+              Antar sendiri ke <span className="font-semibold text-black">{unit.name}</span>
+            </>
+          )}
         </p>
         <ul className="flex flex-col gap-[10px]">
           {estimate.items.map((item) => (
@@ -158,12 +170,16 @@ export default function RingkasanSetoranPage() {
             <p className="text-[12px] leading-[17px] font-light text-black">Est. berat</p>
           </div>
           <div className="flex flex-col gap-[6px] rounded-[5px] bg-blue-light p-[10px]">
-            <p className="text-[12px] leading-[17px] font-medium text-black">Perkiraan Nilai</p>
+            <p className="text-[12px] leading-[17px] font-medium text-black">
+              {isPickup ? "Est. Nilai Bersih" : "Perkiraan Nilai"}
+            </p>
             <p className="text-[16px] leading-[16.5px] font-extrabold text-green-dark-active">
-              {formatRupiah(estimate.total)}
+              {formatRupiah(isPickup ? estimatedNet : estimate.total)}
             </p>
             <p className="text-[12px] leading-[17px] font-light text-black">
-              Estimasi nominal awal
+              {isPickup
+                ? `Est. kotor ${formatRupiah(estimate.total)} − fee ~${formatRupiah(estimatedPickupFee)}`
+                : "Estimasi nominal awal"}
             </p>
           </div>
         </div>

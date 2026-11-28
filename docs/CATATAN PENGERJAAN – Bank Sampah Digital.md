@@ -18,7 +18,7 @@ Log kerja proyek: task yang sudah dikerjakan, perubahan yang dilakukan, keputusa
 
 
 
-**Versi:** 1.29  |  **Dibuat:** 11 November 2026  |  **Pengelola:** Project Manager  |  **Terakhir diperbarui:** 25 November 2026
+**Versi:** 1.30  |  **Dibuat:** 11 November 2026  |  **Pengelola:** Project Manager  |  **Terakhir diperbarui:** 29 November 2026
 
 
 
@@ -103,12 +103,12 @@ Log kerja proyek: task yang sudah dikerjakan, perubahan yang dilakukan, keputusa
 
 
 
-| Task selesai | 60 dari 103 task backlog (BSD-01 s.d. BSD-17 selesai; dokumen perencanaan, design system, dan prototype nasabah selesai, lihat bagian 4). BSD-21 s.d. BSD-31 dan BSD-37–39 (fondasi backend, auth, RBAC, CRUD unit & kategori, API harga) selesai 17–22 Nov 2026, BSD-33–34 (auth FE) selesai 19 Nov 2026, lalu BSD-49/50/52/53/55 (API pengajuan setoran + estimasi nilai, layar setor nasabah, daftar pengajuan petugas per unit yang membaca API sungguhan) selesai 18–19 Nov 2026, serta BSD-56/57/58/59/60/61/62/63 (penerimaan pengajuan, timbang aktual, snapshot harga, kalkulasi nilai server, konfirmasi atomik/idempotent, jejak perubahan status, pembatalan/koreksi pasca-konfirmasi, UI timbang/konfirmasi) selesai 19–22 Nov 2026, BSD-65 (API riwayat dan detail transaksi nasabah) dan BSD-66 (saldo/nilai akumulatif dari transaksi) selesai 23 Nov 2026 — E3 selesai, E4/E5/E7/E8/E9 berjalan. Ralat hitungan 22 Nov 2026: BSD-64 sudah dicentang di backlog sejak 18 Nov 2026 tetapi sebelumnya tidak ikut dihitung, sehingga progres lama 43/103 seharusnya 44/103. Sinkronisasi 25 Nov 2026: BSD-44 diverifikasi dari kode detail unit yang sudah ada dan BSD-45 diselesaikan dengan validasi query + test filter; BSD-47 diverifikasi dari kode halaman setor yang sudah ada; BSD-48 menghubungkan pencarian/filter UI ke `GET /units`; hitungan kini mengikuti centang backlog 60/103 |
+| Task selesai | 61 dari 104 task (103 task MVP + BSD-114; 10 task penjemputan Fase 2 dan 4 task turunan BMC BSD-115–118 dihitung terpisah) (BSD-01 s.d. BSD-17 selesai; dokumen perencanaan, design system, dan prototype nasabah selesai, lihat bagian 4). BSD-21 s.d. BSD-31 dan BSD-37–39 (fondasi backend, auth, RBAC, CRUD unit & kategori, API harga) selesai 17–22 Nov 2026, BSD-33–34 (auth FE) selesai 19 Nov 2026, lalu BSD-49/50/52/53/55 (API pengajuan setoran + estimasi nilai, layar setor nasabah, daftar pengajuan petugas per unit yang membaca API sungguhan) selesai 18–19 Nov 2026, serta BSD-56/57/58/59/60/61/62/63 (penerimaan pengajuan, timbang aktual, snapshot harga, kalkulasi nilai server, konfirmasi atomik/idempotent, jejak perubahan status, pembatalan/koreksi pasca-konfirmasi, UI timbang/konfirmasi) selesai 19–22 Nov 2026, BSD-65 (API riwayat dan detail transaksi nasabah) dan BSD-66 (saldo/nilai akumulatif dari transaksi) selesai 23 Nov 2026 — E3 selesai, E4/E5/E7/E8/E9 berjalan. Ralat hitungan 22 Nov 2026: BSD-64 sudah dicentang di backlog sejak 18 Nov 2026 tetapi sebelumnya tidak ikut dihitung, sehingga progres lama 43/103 seharusnya 44/103. Sinkronisasi 25 Nov 2026: BSD-44 diverifikasi dari kode detail unit yang sudah ada dan BSD-45 diselesaikan dengan validasi query + test filter; BSD-47 diverifikasi dari kode halaman setor yang sudah ada; BSD-48 menghubungkan pencarian/filter UI ke `GET /units`; hitungan kini mengikuti centang backlog 60/103. Sinkronisasi 29 Nov 2026: BSD-114 menyelesaikan stabilisasi baseline BMC (pickup, pencairan, promo, MIS, pilot) sehingga progres 61/104 |
 
 
 
 
-| Blocker aktif | Tidak ada blocker keputusan; keputusan produk/arsitektur utama sudah ditetapkan; validasi mitra BSU (D-09) ditunda sampai akhir MVP. Catatan teknis: database dev berjalan di PostgreSQL 16.6 portable (`D:\pg-bsd`, port 5432) karena Docker tidak tersedia; migrasi & seed sudah diverifikasi (K-04 tertutup), tapi server DB harus di-start manual tiap sesi (`pg_ctl -D D:\pg-bsd\data start`) |
+| Blocker aktif | Tidak ada blocker keputusan; keputusan produk/arsitektur utama sudah ditetapkan; validasi mitra BSU (D-09) ditunda sampai akhir MVP. Catatan teknis: database dev berjalan di PostgreSQL 16.6 portable (`D:\pg-bsd`, port 5432) karena Docker tidak tersedia; migrasi & seed sudah diverifikasi (K-04 tertutup), tapi server DB harus di-start manual tiap sesi (`pg_ctl -D D:\pg-bsd\data start`). Catatan BMC 29 Nov 2026: trigger saldo dan endpoint `/withdrawals` belum diuji e2e terhadap DB lokal; jangan reset DB tanpa persetujuan |
 
 
 
@@ -209,6 +209,8 @@ Log kerja proyek: task yang sudah dikerjakan, perubahan yang dilakukan, keputusa
 
 
 | E14 | Fase lanjutan | Pasca-MVP | 0 / 7 | Ditunda |
+
+| E16 | Penyelarasan BMC (pickup, pencairan, monetisasi, MIS, pilot) | 5 | 1 / 5 | Sedang berjalan (BSD-114 selesai 29 Nov 2026; BSD-115–118 berikutnya) |
 
 
 
@@ -846,6 +848,8 @@ Urutan terbaru di bawah. Format kolom: tanggal, ID task, uraian pekerjaan, pelak
 
 | 25 Nov 2026 | BSD-48 | Pencarian nama/alamat dan filter "Buka Sekarang" dikirim ke `GET /units` lewat `nasabahApi.units({ search, publicationStatus, serviceStatus }, signal)` dengan debounce 250 ms dan abort permintaan usang; filter "Menerima Logam"/"Terdekat" tetap di klien. Hasil dipetakan dengan kategori aktif unit; loading/empty/error + retry tetap tersedia. | Zhafran Najib | `fe-bsd/src/features/nasabah/api.ts`, `fe-bsd/src/app/nasabah/(flow)/setor/page.tsx`; `npm run build` 50 route lulus, `tsc --noEmit` bersih, lint 0 error (16 warning lama) | Selesai |
 
+| 29 Nov 2026 | BSD-114 | Stabilisasi baseline revisi BMC: `WithdrawalModule` didaftarkan, Prisma client di-generate ulang, Jest memetakan impor `.js` Prisma 7 ke `.ts`, `Badge` drop-off diperbaiki, dan copy saldo diselaraskan di 6 file FE. Audit menemukan pickup/fee/seed/trigger sudah ada; UI pencairan, margin off-taker, MIS/admin, dan scheduler masih kurang (BSD-115–118). | Zhafran Najib | `be-bsd/src/app.module.ts`, `be-bsd/jest.config.ts`, `fe-bsd/src/app/nasabah/**`, `fe-bsd/src/features/{auth,bantuan,nasabah}/**`; BE lint 0 error (3 warning lama), test 13/13 dari 4 suite, build lulus; FE lint 0 error (16 warning lama), `tsc --noEmit` bersih, build 50 route lulus | Selesai |
+
 
 
 
@@ -903,6 +907,9 @@ Format mengikuti Keep a Changelog. Versi mengikuti Semantic Versioning (0.x.y se
 
 - [BSD-47][FE] Halaman daftar/detail bank sampah terverifikasi: state loading/empty/error (dengan retry) dan informasi alamat, jam, status, serta petunjuk setoran sesuai TC-02.
 - [BSD-48][FE] Pencarian dan filter unit memanggil `GET /units` dengan `search`/`serviceStatus` (debounce 250 ms, abort, retry); filter logam/terdekat tetap di klien dan hasil memakai kategori aktif unit.
+- [BSD-114][BE] Baseline BMC: modul pencairan terdaftar di `AppModule`, Prisma client ter-generate, dan migrasi berisi pickup/promo/stok off-taker serta trigger saldo; seed pilot Cikutra/Widyatama tersedia.
+- [BSD-114][BE] Fee jemput dihitung di server (Rp0/5.000/7.500/10.000) dengan unit test; Jest memetakan impor `.js` hasil generate Prisma 7 ke `.ts` agar seluruh suite lulus.
+- [BSD-114][FE] Copy saldo diselaraskan menjadi saldo insentif yang dapat dicairkan (simulasi Payment Gateway) di halaman saldo/beranda, onboarding, bantuan, dan hasil setoran; `Badge` drop-off memakai variant `success`.
 
 
 
@@ -1638,6 +1645,7 @@ Format mengikuti Keep a Changelog. Versi mengikuti Semantic Versioning (0.x.y se
 
 
 | CR-03 | 16 Nov 2026 | Pickup masuk MVP (membalik keputusan CR-01/D-01) setelah tinjauan prototype Figma | Tambah epic penjemputan (± 21 SP menurut CR-01), status/tahap penjemputan, dan penugasan petugas; perbarui PRD/BPMN/USER_FLOW/ERD/BACKLOG; jadwal dan estimasi perlu dihitung ulang | Product Owner | Diusulkan (D-14), menunggu konfirmasi PO; dokumen turunan belum diperbarui |
+| CR-04 | 29 Nov 2026 | Revisi BMC: pickup on-demand sebagai fokus utama (alamat, koordinat, jadwal, kurir, live tracking), saldo insentif dapat dicairkan ke e-wallet/rekening, fee jemput Rp5.000–Rp10.000, margin off-taker Rp2.000/kg, bonus awal/referral Rp5.000, MIS stok/tren/laba-rugi + trigger saldo, pengingat pemilahan mingguan pilot Cikutra/Widyatama | Tambah E16/BSD-114–118; live tracking dan Payment Gateway disetujui dalam mode simulasi (tanpa API key/dependency baru); UI pencairan, margin/MIS, dashboard admin, dan scheduler menyusul | Product Owner | Disetujui 29 Nov 2026 (mode simulasi); baseline BSD-114 selesai |
 
 
 
@@ -2041,6 +2049,8 @@ Format mengikuti Keep a Changelog. Versi mengikuti Semantic Versioning (0.x.y se
 
 
 
+
+| 1.30 | 29 Nov 2026 | Selesaikan BSD-114: stabilisasi baseline BMC (modul withdraw terdaftar, Prisma generate, Jest mapper, badge & copy saldo), audit 5 revisi BMC, tambah E16/BSD-115–118 dan CR-04; progres 61/104, E16 1/5 | Zhafran Najib |
 
 | 1.29 | 25 Nov 2026 | Selesaikan BSD-48: pencarian/filter UI memakai query `GET /units` (BSD-45) dengan debounce + abort, retry error, dan pemetaan kategori aktif; progres 60/103, E6 4/5 | Zhafran Najib |
 

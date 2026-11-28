@@ -5,10 +5,18 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Asset, Button } from "@/components/ui";
 import { userMessage } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { nasabahApi, type ApiTrackingResponse } from "./api";
 import { depositTitle, statusMeta } from "./deposit-ui";
 import { formatClock, formatDateMedium, formatRupiah, formatWeight } from "./format";
 import { usePrototype } from "./prototype-store";
-import type { BankUnit, Deposit } from "./types";
+import type { BankUnit, Deposit, PickupStatus } from "./types";
+
+const PICKUP_STEPS: { id: PickupStatus; label: string }[] = [
+  { id: "menunggu_kurir", label: "Menunggu Kurir" },
+  { id: "menuju_lokasi", label: "Kurir Menuju Lokasi" },
+  { id: "tiba_di_lokasi", label: "Tiba di Lokasi" },
+  { id: "selesai_jemput", label: "Selesai Dijemput" },
+];
 
 const nextSteps: Record<string, { title: string; steps: string[] }> = {
   dibatalkan: {
@@ -190,7 +198,41 @@ function CancelDepositPanel({ depositId }: { depositId: string }) {
 export function RincianSetoran({ deposit, unit }: { deposit: Deposit; unit?: BankUnit }) {
   const meta = statusMeta[deposit.status];
   const cancelled = deposit.status === "dibatalkan";
-  const help = nextSteps[deposit.status] ?? nextSteps.menunggu;
+  const isPickup = deposit.method === "pickup";
+  const [tracking, setTracking] = useState<ApiTrackingResponse | null>(null);
+  const [trackingLoading, setTrackingLoading] = useState(false);
+
+  const loadTracking = async () => {
+    if (!isPickup || cancelled) return;
+    setTrackingLoading(true);
+    try {
+      setTracking(await nasabahApi.tracking(deposit.id));
+    } catch {
+      // Fallback ke data deposit yang sudah ada bila request gagal.
+    } finally {
+      setTrackingLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!isPickup || cancelled) return;
+    void nasabahApi
+      .tracking(deposit.id)
+      .then(setTracking)
+      .catch(() => {});
+  }, [deposit.id, isPickup, cancelled]);
+
+  const help =
+    isPickup && deposit.status === "menunggu"
+      ? {
+          title: "Apa selanjutnya?",
+          steps: [
+            "Kurir unit akan mengambil tugas penjemputan sesuai jadwal.",
+            "Pantau status & posisi kurir secara langsung di halaman ini.",
+            "Tunjukkan QR Code transaksi setelah kurir menimbang di lokasi.",
+          ],
+        }
+      : (nextSteps[deposit.status] ?? nextSteps.menunggu);
   const estimatedWeight = deposit.items.reduce((sum, item) => sum + item.estimatedWeight, 0);
   const infoRows = [
     { icon: "/nasabah/detail-map-pin.svg", label: "Unit tujuan", value: deposit.unitName },
@@ -202,9 +244,12 @@ export function RincianSetoran({ deposit, unit }: { deposit: Deposit; unit?: Ban
     {
       icon: "/nasabah/detail-phone.svg",
       label: "Metode",
-      value: "Antar Sendiri",
+      value: isPickup
+        ? `Jemput di Lokasi · ${deposit.pickupAddress ?? "Alamat kos/rumah"}`
+        : "Antar Sendiri (Rp0)",
     },
   ];
+  const pickupFee = deposit.pickupFee ?? 0;
   const table: [string, string][] = cancelled
     ? [
         ["Alasan", deposit.cancellationReason ?? "-"],
@@ -219,7 +264,16 @@ export function RincianSetoran({ deposit, unit }: { deposit: Deposit; unit?: Ban
       ]
     : [
         ["Status", meta.label],
-        ["Perkiraan nilai", formatRupiah(deposit.estimatedTotal)],
+        ["Perkiraan nilai kotor", formatRupiah(deposit.estimatedTotal)],
+        ...(isPickup
+          ? ([
+              ["Ongkos layanan jemput", formatRupiah(pickupFee)],
+              [
+                "Perkiraan nilai bersih",
+                formatRupiah(deposit.estimatedNetTotal ?? Math.max(0, deposit.estimatedTotal - pickupFee)),
+              ],
+            ] as [string, string][])
+          : []),
         ["Nilai final", "Menunggu penimbangan petugas"],
       ];
 
@@ -299,6 +353,64 @@ export function RincianSetoran({ deposit, unit }: { deposit: Deposit; unit?: Ban
             : "Nilai di atas masih estimasi. Nilai final dihitung dari berat aktual dan dicatat setelah petugas mengonfirmasi."}
         </p>
       </section>
+
+      {isPickup && !cancelled ? (
+        <section aria-label="Live tracking kurir" className="flex flex-col gap-2 px-5 pt-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[15px] leading-[20px] font-bold text-heading">
+              Live Tracking Kurir (Simulasi)
+            </h2>
+            <button
+              type="button"
+              disabled={trackingLoading}
+              onClick={() => void loadTracking()}
+              className="text-[12px] font-semibold text-blue-dark disabled:opacity-50"
+            >
+              {trackingLoading ? "Memuat…" : "Segarkan"}
+            </button>
+          </div>
+          <div className="flex flex-col gap-3 rounded-[18px] border border-line bg-white p-4">
+            <div className="flex items-center justify-between text-[12px]">
+              <span className="font-semibold text-heading">
+                Kurir: {tracking?.courier?.name ?? deposit.courierName ?? "Menunggu penugasan"}
+              </span>
+              {tracking?.trackings[0]?.etaMinutes != null ? (
+                <span className="rounded-full bg-blue-light px-2.5 py-0.5 font-semibold text-blue-dark">
+                  ETA ~{tracking.trackings[0].etaMinutes} mnt
+                </span>
+              ) : null}
+            </div>
+            <ol className="grid grid-cols-4 gap-1 text-center text-[11px]">
+              {PICKUP_STEPS.map((step, idx) => {
+                const currentStatus = tracking?.pickupStatus ?? deposit.pickupStatus ?? "menunggu_kurir";
+                const currentIdx = PICKUP_STEPS.findIndex((s) => s.id === currentStatus);
+                const reached = idx <= currentIdx;
+                return (
+                  <li
+                    key={step.id}
+                    className={cn(
+                      "rounded-[10px] px-1.5 py-2 font-semibold",
+                      reached
+                        ? "bg-green-light text-green-dark-active"
+                        : "bg-canvas text-subtle",
+                    )}
+                  >
+                    {step.label}
+                  </li>
+                );
+              })}
+            </ol>
+            {tracking?.trackings[0] ? (
+              <p className="text-[12px] text-subtle">
+                {tracking.trackings[0].note}
+                {tracking.trackings[0].latitude && tracking.trackings[0].longitude
+                  ? ` · Titik simulasi (${tracking.trackings[0].latitude}, ${tracking.trackings[0].longitude})`
+                  : ""}
+              </p>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
 
       <section className="px-5 pt-5 pb-5">
         <div className="flex flex-col gap-[10px] rounded-[18px] bg-info-bg p-4 leading-[20px]">

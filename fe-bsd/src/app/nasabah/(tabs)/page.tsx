@@ -82,7 +82,7 @@ export default function BerandaPage() {
               <Asset src="/nasabah/line-card.svg" width={298.5} height={0.5} className="w-full" />
               <span className="flex items-center gap-[6px] font-jakarta text-[12px] leading-[18px] text-foreground">
                 <Asset src="/nasabah/icon-leaf-sm.svg" width={11.33} height={11.33} />
-                Catatan nilai setoran, bukan dana yang bisa ditarik
+                Saldo insentif dapat dicairkan (simulasi)
               </span>
             </span>
           </Link>
@@ -109,16 +109,14 @@ export default function BerandaPage() {
                 Jemput Sampah
               </p>
               <p className="font-jakarta text-[12px] leading-[18px] text-blue-dark">
-                Petugas menjemput langsung di lokasimu.
+                Kurir menjemput langsung ke kosan/rumahmu.
               </p>
-              <button
-                type="button"
-                disabled
-                title="Fitur penjemputan segera hadir"
-                className="mt-auto flex h-11 w-full max-w-[137px] items-center justify-center rounded-full bg-blue-dark font-sans text-[14px] font-semibold text-white disabled:opacity-60"
+              <Link
+                href="/nasabah/setor?method=pickup"
+                className="mt-auto flex h-11 w-full max-w-[137px] items-center justify-center rounded-full bg-blue-dark font-sans text-[14px] font-semibold text-white hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
               >
                 Minta Jemput
-              </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -173,7 +171,7 @@ export default function BerandaPage() {
                         + {formatRupiah(deposit.finalTotal ?? 0)}
                       </span>
                       <span className="text-[12px] leading-[17px] text-black/60">
-                        Antar Sendiri
+                        {deposit.method === "pickup" ? "Jemput Lokasi" : "Antar Sendiri"}
                       </span>
                     </span>
                   </Link>

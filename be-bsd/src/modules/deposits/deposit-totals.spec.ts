@@ -1,4 +1,11 @@
-import { depositTotals, lineTotalOf } from './deposit-totals';
+import {
+  calculateNetValue,
+  calculatePickupFee,
+  depositTotals,
+  haversineKm,
+  lineTotalOf,
+} from './deposit-totals';
+import { Decimal } from '@prisma/client-runtime-utils';
 
 describe('depositTotals', () => {
   it('multiplies actual weight by price snapshot exactly, without float drift', () => {
@@ -22,5 +29,24 @@ describe('depositTotals', () => {
 
     expect(totals.totalWeight.toFixed(3)).toBe('0.000');
     expect(totals.totalValue.toFixed(2)).toBe('0.00');
+  });
+
+  it('computes pickup fee on server within Rp0 (dropoff) or Rp5.000-Rp10.000 (pickup)', () => {
+    expect(calculatePickupFee('dropoff', 2.0).toFixed(2)).toBe('0.00');
+    expect(calculatePickupFee('pickup', null).toFixed(2)).toBe('7500.00');
+    expect(calculatePickupFee('pickup', 1.0).toFixed(2)).toBe('5000.00');
+    expect(calculatePickupFee('pickup', 2.5).toFixed(2)).toBe('7500.00');
+    expect(calculatePickupFee('pickup', 5.0).toFixed(2)).toBe('10000.00');
+  });
+
+  it('calculates net value after pickup fee without going negative', () => {
+    expect(calculateNetValue(new Decimal('15000.00'), new Decimal('7500.00')).toFixed(2)).toBe('7500.00');
+    expect(calculateNetValue(new Decimal('3000.00'), new Decimal('7500.00')).toFixed(2)).toBe('0.00');
+  });
+
+  it('calculates haversine distance near Cikutra', () => {
+    const km = haversineKm(-6.89812, 107.64352, -6.8954, 107.6389);
+    expect(km).toBeGreaterThan(0.4);
+    expect(km).toBeLessThan(1.0);
   });
 });

@@ -1,4 +1,10 @@
 export type DepositStatus = "menunggu" | "diproses" | "selesai" | "dibatalkan";
+export type DepositMethod = "dropoff" | "pickup";
+export type PickupStatus =
+  | "menunggu_kurir"
+  | "menuju_lokasi"
+  | "tiba_di_lokasi"
+  | "selesai_jemput";
 
 export interface BankUnit {
   id: string;
@@ -30,6 +36,13 @@ export interface DepositDraftItem {
 export interface DepositDraft {
   unitId: string;
   items: DepositDraftItem[];
+  depositMethod?: DepositMethod;
+  pickupAddress?: string;
+  pickupLatitude?: string;
+  pickupLongitude?: string;
+  pickupNotes?: string;
+  scheduledPickupAt?: string;
+  notes?: string;
 }
 
 export interface DepositItem {
@@ -51,6 +64,17 @@ export interface DepositEvent {
   description?: string;
 }
 
+export interface PickupTrackingPoint {
+  id: string;
+  status: PickupStatus;
+  latitude?: string | null;
+  longitude?: string | null;
+  etaMinutes?: number | null;
+  note?: string | null;
+  isSimulated: boolean;
+  createdAt: string;
+}
+
 export interface Deposit {
   id: string;
   code: string;
@@ -60,20 +84,35 @@ export interface Deposit {
   status: DepositStatus;
   submittedAt: string;
   estimatedTotal: number;
+  estimatedNetTotal?: number;
   finalTotal?: number;
+  finalNetTotal?: number;
+  pickupFee?: number;
   cancellationReason?: string;
   cancelledAt?: string;
   cancelledBy?: string;
   completedAt?: string;
   /** Hanya dipakai sisi petugas: nama nasabah pengaju. */
   customerName?: string;
+  customerPhone?: string;
   /** Catatan dari nasabah untuk petugas. */
   customerNote?: string;
-  /** Metode setor; default antar sendiri. */
+  /** Metode setor; default antar sendiri ("antar"). */
   method?: "antar" | "pickup";
+  pickupStatus?: PickupStatus | null;
+  pickupAddress?: string;
+  pickupLatitude?: string | null;
+  pickupLongitude?: string | null;
+  pickupNotes?: string;
+  scheduledPickupAt?: string;
+  courierName?: string;
+  courierPhone?: string;
+  qrToken?: string | null;
+  qrExpiresAt?: string | null;
   officerName?: string;
   items: DepositItem[];
   events: DepositEvent[];
+  trackings?: PickupTrackingPoint[];
 }
 
 export interface NasabahProfile {

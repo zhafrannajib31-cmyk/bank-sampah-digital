@@ -69,16 +69,25 @@ model User {
   passwordHash String     @map("password_hash") @db.VarChar(255)
   role         UserRole
   status       UserStatus @default(active)
-  saldo        Decimal?   @map("saldo") @db.Decimal(14, 2) // Nilai akumulatif setoran, BUKAN dana cair
+  saldo        Decimal?   @map("saldo") @db.Decimal(14, 2) // Saldo insentif setoran (+ promo - penarikan), dapat dicairkan
+  referralCode String?    @unique @map("referral_code") @db.VarChar(20)
+  referredById String?    @map("referred_by_id") @db.Uuid
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  referredBy User? @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  referrals User[] @relation("UserReferrals")
   unitStaffs UnitStaff[]
   pricesCreated WastePrice[] @relation("WastePriceCreatedBy")
   deposits Deposit[] @relation("DepositCustomer")
+  pickupDeposits Deposit[] @relation("DepositCourier")
+  pickupTrackings PickupTracking[] @relation("PickupTrackingCourier")
   transactionsConfirmed Transaction[] @relation("TransactionConfirmedBy")
   transactionsAsCustomer Transaction[] @relation("TransactionCustomer")
   events TransactionEvent[] @relation("TransactionEventActor")
+  withdrawals Withdrawal[]
+  promoClaims PromoClaim[]
+  offtakerSales OfftakerSale[] @relation("OfftakerSaleRecorder")
   articles ContentArticle[] @relation("ArticleAuthor")
   notifications Notification[]
   refreshTokens RefreshToken[]
@@ -106,6 +115,8 @@ model BankSampahUnit {
   prices WastePrice[]
   deposits Deposit[]
   transactions Transaction[]
+  sortingHubStocks SortingHubStock[]
+  offtakerSales OfftakerSale[]
 
   @@index([publicationStatus])
   @@index([serviceStatus])
@@ -141,6 +152,8 @@ model WasteCategory {
 
   prices WastePrice[]
   depositItems DepositItem[]
+  sortingHubStocks SortingHubStock[]
+  offtakerSales OfftakerSale[]
 
   @@map("waste_categories")
 }
@@ -194,11 +207,63 @@ enum TransactionStatus {
   @@map("transaction_status")
 }
 
+enum DepositMethod {
+  dropoff
+  pickup
+
+  @@map("deposit_method")
+}
+
+enum PickupStatus {
+  menunggu_kurir
+  menuju_lokasi
+  tiba_di_lokasi
+  selesai_jemput
+
+  @@map("pickup_status")
+}
+
+enum WithdrawalChannel {
+  gopay
+  ovo
+  shopeepay
+  bank_transfer
+
+  @@map("withdrawal_channel")
+}
+
+enum WithdrawalStatus {
+  pending
+  processing
+  success
+  failed
+
+  @@map("withdrawal_status")
+}
+
+enum PromoType {
+  welcome_bonus
+  referral_bonus
+
+  @@map("promo_type")
+}
+
 model Deposit {
   id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   customerId         String        @map("customer_id") @db.Uuid
   unitId             String        @map("unit_id") @db.Uuid
+  depositMethod      DepositMethod @default(dropoff) @map("deposit_method")
   status             DepositStatus @default(menunggu)
+  pickupStatus       PickupStatus? @map("pickup_status")
+  courierId          String?       @map("courier_id") @db.Uuid
+  pickupAddress      String?       @map("pickup_address") @db.Text
+  pickupLatitude     Decimal?      @map("pickup_latitude") @db.Decimal(9, 6)
+  pickupLongitude    Decimal?      @map("pickup_longitude") @db.Decimal(9, 6)
+  pickupNotes        String?       @map("pickup_notes") @db.Text
+  scheduledPickupAt  DateTime?     @map("scheduled_pickup_at") @db.Timestamptz(6)
+  pickupFee          Decimal       @default(0) @map("pickup_fee") @db.Decimal(12, 2)
+  qrToken            String?       @unique @map("qr_token") @db.VarChar(100)
+  qrExpiresAt        DateTime?     @map("qr_expires_at") @db.Timestamptz(6)
   submittedAt        DateTime      @default(now()) @map("submitted_at") @db.Timestamptz(6)
   processedAt        DateTime?     @map("processed_at") @db.Timestamptz(6)
   completedAt        DateTime?     @map("completed_at") @db.Timestamptz(6)
@@ -208,14 +273,17 @@ model Deposit {
   createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  customer    User         @relation("DepositCustomer", fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  customer    User           @relation("DepositCustomer", fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  courier     User?          @relation("DepositCourier", fields: [courierId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   unit        BankSampahUnit @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   items       DepositItem[]
+  trackings   PickupTracking[]
   transaction Transaction?
   events      TransactionEvent[]
 
   @@index([customerId, submittedAt(sort: Desc)])
   @@index([unitId, status, submittedAt])
+  @@index([courierId, pickupStatus])
   @@map("deposits")
 }
 
@@ -247,6 +315,8 @@ model Transaction {
   unitId         String            @map("unit_id") @db.Uuid
   totalWeight    Decimal           @map("total_weight") @db.Decimal(12, 3)
   totalValue     Decimal           @map("total_value") @db.Decimal(14, 2)
+  pickupFee      Decimal           @default(0) @map("pickup_fee") @db.Decimal(12, 2)
+  netValue       Decimal           @default(0) @map("net_value") @db.Decimal(14, 2)
   confirmedBy    String            @map("confirmed_by") @db.Uuid
   confirmedAt    DateTime          @default(now()) @map("confirmed_at") @db.Timestamptz(6)
   idempotencyKey String?           @unique @map("idempotency_key") @db.VarChar(100)
@@ -263,6 +333,103 @@ model Transaction {
   @@index([customerId, confirmedAt(sort: Desc)])
   @@index([unitId, confirmedAt(sort: Desc)])
   @@map("transactions")
+}
+
+// Tracking penjemputan, pencairan saldo, promo, serta stok sorting hub & penjualan off-taker (BMC)
+
+model PickupTracking {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  depositId   String       @map("deposit_id") @db.Uuid
+  courierId   String?      @map("courier_id") @db.Uuid
+  status      PickupStatus
+  latitude    Decimal?     @db.Decimal(9, 6)
+  longitude   Decimal?     @db.Decimal(9, 6)
+  etaMinutes  Int?         @map("eta_minutes")
+  note        String?      @db.Text
+  isSimulated Boolean      @default(true) @map("is_simulated")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  deposit Deposit @relation(fields: [depositId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  courier User?   @relation("PickupTrackingCourier", fields: [courierId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([depositId, createdAt(sort: Desc)])
+  @@map("pickup_trackings")
+}
+
+model Withdrawal {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String            @map("user_id") @db.Uuid
+  amount         Decimal           @db.Decimal(14, 2)
+  channel        WithdrawalChannel
+  accountNumber  String            @map("account_number") @db.VarChar(60)
+  accountName    String            @map("account_name") @db.VarChar(120)
+  status         WithdrawalStatus  @default(pending)
+  idempotencyKey String?           @unique @map("idempotency_key") @db.VarChar(100)
+  providerRef    String?           @map("provider_ref") @db.VarChar(100)
+  isSimulated    Boolean           @default(true) @map("is_simulated")
+  failureReason  String?           @map("failure_reason") @db.Text
+  processedAt    DateTime?         @map("processed_at") @db.Timestamptz(6)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("withdrawals")
+}
+
+model PromoClaim {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  promoType     PromoType @map("promo_type")
+  amount        Decimal   @db.Decimal(14, 2)
+  referenceCode String    @default("DEFAULT") @map("reference_code") @db.VarChar(40)
+  isSimulated   Boolean   @default(true) @map("is_simulated")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([userId, promoType, referenceCode])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("promo_claims")
+}
+
+model SortingHubStock {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  unitId          String   @map("unit_id") @db.Uuid
+  categoryId      String   @map("category_id") @db.Uuid
+  availableWeight Decimal  @default(0) @map("available_weight") @db.Decimal(12, 3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  unit     BankSampahUnit @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  category WasteCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([unitId, categoryId])
+  @@map("sorting_hub_stocks")
+}
+
+model OfftakerSale {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  unitId           String   @map("unit_id") @db.Uuid
+  categoryId       String   @map("category_id") @db.Uuid
+  offtakerName     String   @map("offtaker_name") @db.VarChar(150)
+  weightKg         Decimal  @map("weight_kg") @db.Decimal(12, 3)
+  sellPricePerKg   Decimal  @map("sell_price_per_kg") @db.Decimal(12, 2)
+  totalRevenue     Decimal  @map("total_revenue") @db.Decimal(14, 2)
+  avgBuyPricePerKg Decimal? @map("avg_buy_price_per_kg") @db.Decimal(12, 2)
+  estimatedMargin  Decimal? @map("estimated_margin") @db.Decimal(14, 2)
+  soldAt           DateTime @default(now()) @map("sold_at") @db.Timestamptz(6)
+  recordedBy       String   @map("recorded_by") @db.Uuid
+  isSimulated      Boolean  @default(true) @map("is_simulated")
+  notes            String?  @db.Text
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  unit     BankSampahUnit @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  category WasteCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  recorder User           @relation("OfftakerSaleRecorder", fields: [recordedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([unitId, soldAt(sort: Desc)])
+  @@map("offtaker_sales")
 }
 
 // BSD-24 — transaction_events, content_articles, notifications

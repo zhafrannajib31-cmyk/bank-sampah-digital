@@ -90,20 +90,37 @@ export async function acceptDeposit(id: string) {
   update(id, () => updated);
 }
 
-/** Tolak (Menunggu) atau batalkan (Diproses) setoran: Dibatalkan dengan alasan wajib (aturan 8). */
-export function rejectDeposit(id: string, reason: string) {
-  const now = new Date().toISOString();
-  update(id, (deposit) =>
-    deposit.status !== "menunggu" && deposit.status !== "diproses"
-      ? deposit
-      : {
-          ...deposit,
-          status: "dibatalkan",
-          cancellationReason: reason,
-          cancelledAt: now,
-          events: [...deposit.events, event(deposit, "cancel", "Setoran dibatalkan", reason)],
-        },
-  );
+/** Tolak (Menunggu) atau batalkan (Diproses) setoran ke server: Dibatalkan dengan alasan wajib (aturan 8). */
+export async function rejectDeposit(id: string, reason: string) {
+  const updated = toPetugasDeposit(await petugasApi.reject(id, reason));
+  update(id, () => updated);
+}
+
+/** Petugas mengambil tugas jemput (pickup) & mengubah status tracking menjadi menuju lokasi. */
+export async function assignCourierDeposit(id: string) {
+  const tracking = await petugasApi.assignCourier(id);
+  update(id, (deposit) => ({
+    ...deposit,
+    status: deposit.status === "menunggu" ? "diproses" : deposit.status,
+    pickupStatus: tracking.pickupStatus,
+    courierName: tracking.courier?.name ?? deposit.courierName,
+    trackings: tracking.trackings,
+  }));
+}
+
+/** Perbarui status tracking kurir penjemputan (simulasi). */
+export async function updateDepositTracking(
+  id: string,
+  status: "menunggu_kurir" | "menuju_lokasi" | "tiba_di_lokasi" | "selesai_jemput",
+  etaMinutes?: number,
+  note?: string,
+) {
+  const tracking = await petugasApi.updateTracking(id, { status, etaMinutes, note });
+  update(id, (deposit) => ({
+    ...deposit,
+    pickupStatus: tracking.pickupStatus,
+    trackings: tracking.trackings,
+  }));
 }
 
 /** Salin nilai dari respons server ke state; FE tidak boleh menghitungnya sendiri. */
