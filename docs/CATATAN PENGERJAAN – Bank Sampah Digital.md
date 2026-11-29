@@ -18,7 +18,7 @@ Log kerja proyek: task yang sudah dikerjakan, perubahan yang dilakukan, keputusa
 
 
 
-**Versi:** 1.39  |  **Dibuat:** 11 November 2026  |  **Pengelola:** Project Manager  |  **Terakhir diperbarui:** 30 November 2026
+**Versi:** 1.40  |  **Dibuat:** 11 November 2026  |  **Pengelola:** Project Manager  |  **Terakhir diperbarui:** 30 November 2026
 
 
 
@@ -868,6 +868,8 @@ Urutan terbaru di bawah. Format kolom: tanggal, ID task, uraian pekerjaan, pelak
 
 | 30 Nov 2026 | BSD-90 | Logging error produksi diperketat: `HttpExceptionFilter` menulis error 5xx sebagai JSON terstruktur (event, status, code, method, path) tanpa query/body/header, dengan redaksi email, telepon, token, kata sandi, dan nomor rekening. Error klien Next.js tercatat lewat `instrumentation-client.ts` berprefix `[bsd-error]`. Telemetry Observe sudah terpasang; agregasi dashboard menyusul setelah hosting/BSD-88. | Zhafran Najib | `be-bsd/src/common/{http-exception.filter.ts,log-redaction.ts,log-redaction.spec.ts}`, `fe-bsd/src/instrumentation-client.ts`, `docs/BACKLOG..md`; unit 24/24 dari 7 suite, e2e BE 69/69 dari 10 suite, lint 0 error (3 warning lama BE, 16 warning lama FE), build BE lulus, build FE 50 route lulus | Selesai |
 
+| 30 Nov 2026 | BSD-88 | Konfigurasi staging home server disiapkan: `deploy/start-staging.ps1` membaca env dari `deploy/.env.staging` (diabaikan Git), menjalankan `prisma generate` + `migrate deploy`, build BE/FE, lalu menyalakan BE :3001 dan FE :3000. Panduan dua hostname via Cloudflare Tunnel ditulis di `docs/PANDUAN_DEPLOYMENT_HOME_SERVER.md`. Uji `-ValidateOnly` lulus untuk env lengkap dan menolak env yang kurang. Belum dicentang: FE/BE/Postgres belum dijalankan dan diverifikasi di laptop home server. | Zhafran Najib | `deploy/start-staging.ps1`, `deploy/.env.staging.example`, `docs/PANDUAN_DEPLOYMENT_HOME_SERVER.md`, `.gitignore`, `docs/BACKLOG..md` | Konfigurasi siap, verifikasi tertunda |
+
 
 
 
@@ -946,6 +948,7 @@ Format mengikuti Keep a Changelog. Versi mengikuti Semantic Versioning (0.x.y se
 - [BSD-85][DOCS] Laporan hasil uji TC-01–TC-10 berisi status tiap skenario, bukti suite, dan tiga catatan tindak lanjut (R-1/R-2/R-3).
 - [BSD-90][BE] Log error 5xx terstruktur (tanpa query/body/header) dengan redaksi data pribadi dan kredensial; unit test redaksi ditambahkan.
 - [BSD-90][FE] Instrumentasi klien mencatat error global dan promise rejection dengan pesan tersaring berprefix `[bsd-error]`.
+- [BSD-88][INFRA] Skrip start staging home server, contoh env tanpa rahasia, dan panduan deploy beserta tunnel dua hostname.
 
 
 
@@ -2092,6 +2095,7 @@ Format mengikuti Keep a Changelog. Versi mengikuti Semantic Versioning (0.x.y se
 | 1.37 | 29 Nov 2026 | Selesaikan BSD-86: e2e FE alur transaksi nasabah-petugas dengan Playwright, data uji dinamis dari API; progres 69/110, E13 3/13 | Zhafran Najib |
 | 1.38 | 29 Nov 2026 | Selesaikan BSD-85: laporan hasil uji TC-01–TC-10 (10/10 lulus) beserta bukti suite dan catatan R-1/R-2/R-3; progres 70/110, E13 4/13 | Zhafran Najib |
 | 1.39 | 30 Nov 2026 | Selesaikan BSD-90: logging error terstruktur dan redaksi data pribadi di BE/FE; unit 24/24, e2e BE 69/69, build lulus; progres 71/110, E13 5/13 | Zhafran Najib |
+| 1.40 | 30 Nov 2026 | Siapkan konfigurasi staging home server BSD-88: skrip start, contoh env tanpa rahasia, dan panduan tunnel dua hostname; kriteria "berjalan di staging" masih menunggu verifikasi di laptop home server | Zhafran Najib |
 
 | 1.33 | 29 Nov 2026 | Selesaikan BSD-117: dashboard admin MIS menggantikan placeholder (stok, tren, laba-rugi) dengan state loading/error dan label simulasi; progres 64/107, E16 4/5 | Zhafran Najib |
 

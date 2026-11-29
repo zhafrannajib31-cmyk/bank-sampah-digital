@@ -1022,7 +1022,9 @@ Boleh sentuh: `.github/workflows/`, konfigurasi hosting, `docs/`
 
 Selesai kalau:
 - [ ] FE, BE, dan PostgreSQL terkelola berjalan di staging
-- [ ] Variabel rahasia tidak ada di repo
+- [x] Variabel rahasia tidak ada di repo
+
+Catatan (30 Nov 2026): arah hosting diputuskan ke home server. `deploy/start-staging.ps1`, `deploy/.env.staging.example`, dan `docs/PANDUAN_DEPLOYMENT_HOME_SERVER.md` sudah disiapkan; skrip lolos uji `-ValidateOnly` untuk env lengkap dan menolak env yang kurang. `deploy/.env.staging` diabaikan Git. Kriteria pertama belum dicentang karena FE/BE/Postgres belum dijalankan dan diverifikasi di laptop home server (butuh bukti `GET /health` dan halaman FE).
 
 ## [ ] BSD-89 · Backup dan pemulihan database
 **Zhafran** · S5 · 3 SP · Prasyarat: BSD-88

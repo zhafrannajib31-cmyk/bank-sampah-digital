@@ -12,3 +12,5 @@ coverage/
 opencode.json
 .claude/launch.json
 _runtime/
+deploy/.env.staging
+!deploy/.env.staging.example
