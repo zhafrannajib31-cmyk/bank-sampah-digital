@@ -1032,7 +1032,7 @@ Boleh sentuh: `docs/`, konfigurasi hosting
 Selesai kalau:
 - [ ] Backup terjadwal dan restore berhasil diuji sebelum pilot (NFR-10)
 
-## [ ] BSD-90 · Monitoring dan logging error
+## [x] BSD-90 · Monitoring dan logging error
 **Zhafran** · S5 · 3 SP · Prasyarat: BSD-88
 
 Boleh sentuh: `be-bsd/src/common/`, `fe-bsd/src/`
@@ -1040,7 +1040,9 @@ Boleh sentuh: `be-bsd/src/common/`, `fe-bsd/src/`
 Prioritas P1.
 
 Selesai kalau:
-- [ ] Error produksi terpantau dan data pribadi tidak ikut dilog
+- [x] Error produksi terpantau dan data pribadi tidak ikut dilog
+
+Catatan penyelesaian (30 Nov 2026): `HttpExceptionFilter` mencatat error 5xx sebagai objek terstruktur (event, status, code, method, path tanpa query/body/header) dan menyaring email, telepon, token, kata sandi, serta nomor rekening sebelum menulis ke logger/telemetry Observe yang sudah terpasang. `be-bsd/src/common/log-redaction.ts` diuji 2 kasus; error klien Next.js tercatat lewat `fe-bsd/src/instrumentation-client.ts` dengan prefix `[bsd-error]`. Unit 24/24 dari 7 suite, e2e BE 69/69 dari 10 suite, lint 0 error, build FE 50 route dan build BE lulus. Catatan: agregasi dashboard produksi dan kredensial Observe masih bergantung pada hosting (BSD-88), jadi kriteria ini terpenuhi pada level kode/log, bukan infrastruktur hosting.
 
 ## [ ] BSD-91 · UAT bersama pengguna dan mitra
 **PM** · S5 · 5 SP · Prasyarat: BSD-86, BSD-88

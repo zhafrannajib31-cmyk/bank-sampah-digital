@@ -6,7 +6,8 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
+import { redactSensitive } from './log-redaction';
 
 const DEFAULT_MESSAGES: Record<number, string> = {
   [HttpStatus.BAD_REQUEST]: 'Permintaan tidak valid.',
@@ -71,20 +72,28 @@ export class HttpExceptionFilter implements ExceptionFilter {
         ? (raw as Record<string, unknown>)
         : {};
 
+    const code =
+      typeof payload.code === 'string'
+        ? payload.code
+        : (DEFAULT_CODES[status] ?? `HTTP_${status}`);
+    const message = normalizeMessage(status, payload.message ?? raw);
+    const request = host.switchToHttp().getRequest<Request>();
+
     if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
+      // Hanya method/path yang dicatat; query, body, dan header bisa memuat data pribadi.
       this.logger.error(
-        exception instanceof Error ? exception.message : String(exception),
-        exception instanceof Error ? exception.stack : undefined,
+        JSON.stringify({
+          event: 'http_error',
+          status,
+          code,
+          method: request.method,
+          path: request.path,
+          message: redactSensitive(exception),
+        }),
+        exception instanceof Error ? redactSensitive(exception.stack) : undefined,
       );
     }
 
-    response.status(status).json({
-      statusCode: status,
-      message: normalizeMessage(status, payload.message ?? raw),
-      code:
-        typeof payload.code === 'string'
-          ? payload.code
-          : (DEFAULT_CODES[status] ?? `HTTP_${status}`),
-    });
+    response.status(status).json({ statusCode: status, message, code });
   }
 }
