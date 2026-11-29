@@ -57,8 +57,10 @@ describe('Riwayat dan detail transaksi nasabah (BSD-65)', () => {
       transaction: {
         findMany: jest.fn().mockResolvedValue([]),
         findUnique: jest.fn().mockResolvedValue({ ...detail }),
-        aggregate: jest.fn().mockResolvedValue({ _sum: { totalValue: new Decimal('21000.00') } }),
+        aggregate: jest.fn().mockResolvedValue({ _sum: { netValue: new Decimal('21000.00') } }),
       },
+      promoClaim: { aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }) },
+      withdrawal: { aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }) },
     };
     const module = await Test.createTestingModule({
       providers: [

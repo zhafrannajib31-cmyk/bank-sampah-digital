@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
@@ -362,6 +363,12 @@ describe('Auth API (e2e)', () => {
     }, 30_000);
 
   describe('RBAC & authorization (BSD-36)', () => {
+    // Token ditandatangani langsung agar tes RBAC tidak memakai kuota login (5/menit).
+    const tokenFor = async (email: string, role: string) => {
+      const user = await prisma.user.findUnique({ where: { email } });
+      return app.get(JwtService).sign({ sub: user!.id, role, status: 'active' });
+    };
+
     it('endpoint publik tetap accesible tanpa token: GET /health', async () => {
       await request(app.getHttpServer()).get('/health').expect(200);
     });
@@ -378,30 +385,24 @@ describe('Auth API (e2e)', () => {
     it('protected endpoint without token → 401: POST /auth/logout', async () => {
       await request(app.getHttpServer()).post('/auth/logout').send({}).expect(401);
     });
-    it('nasabah tidak boleh akses route petugas: GET /petugas → 403', async () => {
+    it('nasabah tidak boleh akses route petugas: GET /transactions/petugas → 403', async () => {
       await request(app.getHttpServer())
-        .get('/petugas')
+        .get('/transactions/petugas')
         .set('Authorization', `Bearer ${tokens.accessToken}`)
         .expect(403);
     });
     it('petugas tidak boleh akses route admin: GET /admin → 403', async () => {
-      const petugasLogin = await request(app.getHttpServer())
-        .post('/auth/login')
-        .send({ email: 'e2e-petugas@contoh.test', password: TEST_PASSWORD })
-        .expect(200);
+      const token = await tokenFor('e2e-petugas@contoh.test', 'petugas');
       await request(app.getHttpServer())
         .get('/admin')
-        .set('Authorization', `Bearer ${petugasLogin.body.accessToken}`)
+        .set('Authorization', `Bearer ${token}`)
         .expect(403);
     });
     it('admin boleh akses /admin (200), bukan 403', async () => {
-      const adminLogin = await request(app.getHttpServer())
-        .post('/auth/login')
-        .send({ email: 'e2e-admin@contoh.test', password: TEST_PASSWORD })
-        .expect(200);
+      const token = await tokenFor('e2e-admin@contoh.test', 'admin');
       await request(app.getHttpServer())
         .get('/admin')
-        .set('Authorization', `Bearer ${adminLogin.body.accessToken}`)
+        .set('Authorization', `Bearer ${token}`)
         .expect(200);
     });
   });

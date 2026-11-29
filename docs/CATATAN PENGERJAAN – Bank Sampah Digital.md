@@ -103,7 +103,7 @@ Log kerja proyek: task yang sudah dikerjakan, perubahan yang dilakukan, keputusa
 
 
 
-| Task selesai | 65 dari 108 task (103 task MVP + BSD-114/115/116/117/118; 10 task penjemputan Fase 2 dihitung terpisah) (BSD-01 s.d. BSD-17 selesai; dokumen perencanaan, design system, dan prototype nasabah selesai, lihat bagian 4). BSD-21 s.d. BSD-31 dan BSD-37–39 (fondasi backend, auth, RBAC, CRUD unit & kategori, API harga) selesai 17–22 Nov 2026, BSD-33–34 (auth FE) selesai 19 Nov 2026, lalu BSD-49/50/52/53/55 (API pengajuan setoran + estimasi nilai, layar setor nasabah, daftar pengajuan petugas per unit yang membaca API sungguhan) selesai 18–19 Nov 2026, serta BSD-56/57/58/59/60/61/62/63 (penerimaan pengajuan, timbang aktual, snapshot harga, kalkulasi nilai server, konfirmasi atomik/idempotent, jejak perubahan status, pembatalan/koreksi pasca-konfirmasi, UI timbang/konfirmasi) selesai 19–22 Nov 2026, BSD-65 (API riwayat dan detail transaksi nasabah) dan BSD-66 (saldo/nilai akumulatif dari transaksi) selesai 23 Nov 2026 — E3 selesai, E4/E5/E7/E8/E9 berjalan. Ralat hitungan 22 Nov 2026: BSD-64 sudah dicentang di backlog sejak 18 Nov 2026 tetapi sebelumnya tidak ikut dihitung, sehingga progres lama 43/103 seharusnya 44/103. Sinkronisasi 25 Nov 2026: BSD-44 diverifikasi dari kode detail unit yang sudah ada dan BSD-45 diselesaikan dengan validasi query + test filter; BSD-47 diverifikasi dari kode halaman setor yang sudah ada; BSD-48 menghubungkan pencarian/filter UI ke `GET /units`; hitungan kini mengikuti centang backlog 60/103. Sinkronisasi 29 Nov 2026: BSD-114 menyelesaikan stabilisasi baseline BMC (pickup, pencairan, promo, MIS, pilot) sehingga progres 61/104, lalu BSD-115 menambahkan UI pencairan dan klaim promo sehingga progres 62/105, serta BSD-116 menambahkan penjualan off-taker dan laporan MIS backend sehingga progres 63/106, lalu BSD-117 mengganti dashboard admin placeholder dengan laporan MIS sehingga progres 64/107, dan BSD-118 menambahkan pengingat pemilahan mingguan pilot sehingga progres 65/108 (E16 selesai) |
+| Task selesai | 66 dari 109 task (103 task MVP + BSD-114/115/116/117/118/84; 10 task penjemputan Fase 2 dihitung terpisah) (BSD-01 s.d. BSD-17 selesai; dokumen perencanaan, design system, dan prototype nasabah selesai, lihat bagian 4). BSD-21 s.d. BSD-31 dan BSD-37–39 (fondasi backend, auth, RBAC, CRUD unit & kategori, API harga) selesai 17–22 Nov 2026, BSD-33–34 (auth FE) selesai 19 Nov 2026, lalu BSD-49/50/52/53/55 (API pengajuan setoran + estimasi nilai, layar setor nasabah, daftar pengajuan petugas per unit yang membaca API sungguhan) selesai 18–19 Nov 2026, serta BSD-56/57/58/59/60/61/62/63 (penerimaan pengajuan, timbang aktual, snapshot harga, kalkulasi nilai server, konfirmasi atomik/idempotent, jejak perubahan status, pembatalan/koreksi pasca-konfirmasi, UI timbang/konfirmasi) selesai 19–22 Nov 2026, BSD-65 (API riwayat dan detail transaksi nasabah) dan BSD-66 (saldo/nilai akumulatif dari transaksi) selesai 23 Nov 2026 — E3 selesai, E4/E5/E7/E8/E9 berjalan. Ralat hitungan 22 Nov 2026: BSD-64 sudah dicentang di backlog sejak 18 Nov 2026 tetapi sebelumnya tidak ikut dihitung, sehingga progres lama 43/103 seharusnya 44/103. Sinkronisasi 25 Nov 2026: BSD-44 diverifikasi dari kode detail unit yang sudah ada dan BSD-45 diselesaikan dengan validasi query + test filter; BSD-47 diverifikasi dari kode halaman setor yang sudah ada; BSD-48 menghubungkan pencarian/filter UI ke `GET /units`; hitungan kini mengikuti centang backlog 60/103. Sinkronisasi 29 Nov 2026: BSD-114 menyelesaikan stabilisasi baseline BMC (pickup, pencairan, promo, MIS, pilot) sehingga progres 61/104, lalu BSD-115 menambahkan UI pencairan dan klaim promo sehingga progres 62/105, serta BSD-116 menambahkan penjualan off-taker dan laporan MIS backend sehingga progres 63/106, lalu BSD-117 mengganti dashboard admin placeholder dengan laporan MIS sehingga progres 64/107, dan BSD-118 menambahkan pengingat pemilahan mingguan pilot sehingga progres 65/108 (E16 selesai), lalu BSD-84 menyelaraskan test lama dengan saldo net+promo−penarikan, stok sorting hub, dan fee jemput sehingga progres 66/109 (E13 1/13) |
 
 
 
@@ -203,7 +203,7 @@ Log kerja proyek: task yang sudah dikerjakan, perubahan yang dilakukan, keputusa
 
 
 
-| E13 | Pengujian, deployment, pilot | 5+ | 0 / 13 | Belum mulai |
+| E13 | Pengujian, deployment, pilot | 5+ | 1 / 13 | Sedang berjalan (BSD-84 selesai: unit 22/22, e2e 63/63 dari 9 suite; BSD-85–96 menyusul) |
 
 
 
@@ -858,6 +858,8 @@ Urutan terbaru di bawah. Format kolom: tanggal, ID task, uraian pekerjaan, pelak
 
 | 29 Nov 2026 | BSD-118 | Modul reminders menghasilkan notifikasi "Pengingat pemilahan mingguan" setiap Senin 08.00 WIB untuk nasabah aktif pilot Cikutra/Widyatama (akun seed atau setoran di unit pilot) dengan `setTimeout` bawaan, tanpa dependency baru. Generasi idempoten per minggu lewat judul unik; endpoint nasabah `GET /notifications/reminders` menampilkan jadwal, status baru/dibaca, dan label simulasi di halaman notifikasi. | Zhafran Najib | `be-bsd/src/modules/reminders/**`, `be-bsd/src/app.module.ts`, `fe-bsd/src/app/nasabah/(flow)/notifikasi/page.tsx`, `fe-bsd/src/features/nasabah/reminder-api.ts`; BE lint 0 error (3 warning lama), test 22/22 dari 6 suite, build lulus; FE `tsc --noEmit` bersih, lint 0 error (16 warning lama), build 50 route lulus | Selesai |
 
+| 29 Nov 2026 | BSD-84 | Test e2e backend diselaraskan dengan revisi BMC: mock saldo memakai agregasi `netValue` + promo − penarikan, test saldo mengecek rumus dan keterangan pencairan, konfirmasi transaksi menguji sinkronisasi `sortingHubStock`, koreksi memakai `pickupFee` dan `netValue`. Suite auth dijalankan dengan migrasi BMC terpasang; tes RBAC memakai JWT yang ditandatangani langsung agar tidak terkena rate limit login dan memakai route petugas yang benar (`/transactions/petugas`). | Zhafran Najib | `be-bsd/test/{transaction-saldo,transaction-history,transaction-actions,deposit-confirm,auth}.e2e-spec.ts`; server PostgreSQL lokal `D:\pg-bsd` dinyalakan dan `prisma migrate deploy` menerapkan 2 migrasi BMC; lint 0 error (3 warning lama), unit 22/22 dari 6 suite, e2e 63/63 dari 9 suite, build lulus | Selesai |
+
 
 
 
@@ -926,6 +928,8 @@ Format mengikuti Keep a Changelog. Versi mengikuti Semantic Versioning (0.x.y se
 - [BSD-117][FE] Mock route FE untuk tiga endpoint MIS dipakai hanya saat `NEXT_PUBLIC_API_URL` kosong.
 - [BSD-118][BE] Scheduler `setTimeout` mingguan Senin 08.00 WIB untuk pilot Cikutra/Widyatama, idempoten per minggu, dan endpoint `GET /notifications/reminders` (nasabah, data simulasi).
 - [BSD-118][FE] Halaman notifikasi menampilkan jadwal dan status pengingat (baru/dibaca) dengan loading/error + retry.
+- [BSD-84][BE] Mock dan assertion e2e transaksi memakai saldo net+promo−penarikan, `pickupFee`/`netValue`, serta sinkronisasi stok sorting hub saat konfirmasi.
+- [BSD-84][BE] Suite auth/RBAC memakai JWT langsung dan route petugas yang benar; seluruh 9 suite e2e (63 test) lulus dengan migrasi BMC terpasang.
 
 
 
@@ -2067,6 +2071,7 @@ Format mengikuti Keep a Changelog. Versi mengikuti Semantic Versioning (0.x.y se
 
 
 | 1.34 | 29 Nov 2026 | Selesaikan BSD-118: pengingat pemilahan mingguan pilot dengan scheduler tanpa dependency, endpoint jadwal/status, dan UI notifikasi; progres 65/108, E16 5/5 selesai | Zhafran Najib |
+| 1.35 | 29 Nov 2026 | Selesaikan BSD-84: seluruh suite e2e backend hijau setelah mock/ekspektasi diselaraskan dengan saldo BMC, fee jemput, dan stok sorting hub; progres 66/109, E13 1/13 | Zhafran Najib |
 
 | 1.33 | 29 Nov 2026 | Selesaikan BSD-117: dashboard admin MIS menggantikan placeholder (stok, tren, laba-rugi) dengan state loading/error dan label simulasi; progres 64/107, E16 4/5 | Zhafran Najib |
 

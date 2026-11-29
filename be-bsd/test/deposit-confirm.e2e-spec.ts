@@ -10,7 +10,7 @@ const deposit = {
   unitId: 'unit-1',
   customerId: 'cust-1',
   status: 'diproses',
-  items: [{ id: 'item-1', actualWeight: '2.250', unitPriceSnapshot: '4000.00' }],
+  items: [{ id: 'item-1', categoryId: 'cat-1', actualWeight: '2.250', unitPriceSnapshot: '4000.00' }],
 };
 
 const transaction = {
@@ -40,6 +40,7 @@ describe('DepositService.confirmTransaction (BSD-60)', () => {
       },
       transactionEvent: { createMany: jest.fn().mockResolvedValue({ count: 2 }) },
       deposit: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      sortingHubStock: { upsert: jest.fn().mockResolvedValue({}) },
     };
     prisma = {
       deposit: { findUnique: jest.fn().mockResolvedValue({ ...deposit }) },
@@ -69,6 +70,11 @@ describe('DepositService.confirmTransaction (BSD-60)', () => {
     expect(tx.transaction.create).toHaveBeenCalledTimes(1);
     expect(tx.transaction.create.mock.calls[0][0].data.totalValue.toFixed(2)).toBe('9000.00');
     expect(tx.transactionEvent.createMany.mock.calls[0][0].data).toHaveLength(2);
+    expect(tx.sortingHubStock.upsert).toHaveBeenCalledWith({
+      where: { unitId_categoryId: { unitId: 'unit-1', categoryId: 'cat-1' } },
+      create: { unitId: 'unit-1', categoryId: 'cat-1', availableWeight: expect.any(Object) },
+      update: { availableWeight: { increment: expect.any(Object) } },
+    });
     expect(result.id).toBe('tx-1');
   });
 

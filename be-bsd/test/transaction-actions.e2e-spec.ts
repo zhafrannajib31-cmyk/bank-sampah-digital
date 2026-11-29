@@ -22,6 +22,8 @@ const transaction = {
   unitId: 'unit-1',
   totalWeight: new Decimal('2.250'),
   totalValue: new Decimal('9000.00'),
+  pickupFee: new Decimal('0'),
+  netValue: new Decimal('9000.00'),
   confirmedBy: 'petugas-1',
   confirmedAt: new Date(),
   createdAt: new Date(),
@@ -38,18 +40,22 @@ describe('Pembatalan dan koreksi pasca-konfirmasi (BSD-62)', () => {
     tx = {
       transaction: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-        aggregate: jest.fn().mockResolvedValue({ _sum: { totalValue: new Decimal('12000.00') } }),
+        aggregate: jest.fn().mockResolvedValue({ _sum: { netValue: new Decimal('12000.00') } }),
       },
       deposit: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       depositItem: { update: jest.fn().mockResolvedValue({}) },
       transactionEvent: { create: jest.fn().mockResolvedValue({}) },
+      promoClaim: { aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }) },
+      withdrawal: { aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }) },
       user: { update: jest.fn().mockResolvedValue({}) },
     };
     prisma = {
       transaction: {
         findUnique: jest.fn().mockResolvedValue({ ...transaction }),
-        aggregate: jest.fn().mockResolvedValue({ _sum: { totalValue: new Decimal('12000.00') } }),
+        aggregate: jest.fn().mockResolvedValue({ _sum: { netValue: new Decimal('12000.00') } }),
       },
+      promoClaim: { aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }) },
+      withdrawal: { aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }) },
       user: { findUnique: jest.fn().mockResolvedValue({ saldo: new Decimal('12000.00') }) },
       $transaction: jest.fn(async (callback: (t: any) => unknown) => callback(tx)),
     };
@@ -113,6 +119,7 @@ describe('Pembatalan dan koreksi pasca-konfirmasi (BSD-62)', () => {
     });
 
     expect(tx.transaction.updateMany.mock.calls[0][0].data.totalValue.toFixed(2)).toBe('12000.00');
+    expect(tx.transaction.updateMany.mock.calls[0][0].data.netValue.toFixed(2)).toBe('12000.00');
     expect(tx.depositItem.update.mock.calls[0][0].data).toMatchObject({
       actualWeight: expect.any(Decimal),
       lineTotal: expect.any(Decimal),

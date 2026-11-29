@@ -979,14 +979,14 @@ Selesai kalau:
 
 # E13 · Pengujian, deployment, dan persiapan pilot (Sprint 5 dan seterusnya)
 
-## [ ] BSD-84 · Unit dan integration test backend
+## [x] BSD-84 · Unit dan integration test backend
 **Zhafran** · S5 · 8 SP · Prasyarat: BSD-60
 
 Boleh sentuh: `be-bsd/src/**/*.spec.ts`, `be-bsd/test/`
 
 Selesai kalau:
-- [ ] Kalkulasi, snapshot harga, RBAC, dan idempotensi ada test-nya
-- [ ] `npm test` lulus
+- [x] Kalkulasi, snapshot harga, RBAC, dan idempotensi ada test-nya
+- [x] `npm test` lulus
 
 ## [ ] BSD-85 · Eksekusi test case TC-01 sampai TC-10
 **SA 2** · S5 · 5 SP · Prasyarat: BSD-60
