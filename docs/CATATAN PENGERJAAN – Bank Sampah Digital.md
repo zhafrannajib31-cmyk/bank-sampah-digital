@@ -18,7 +18,7 @@ Log kerja proyek: task yang sudah dikerjakan, perubahan yang dilakukan, keputusa
 
 
 
-**Versi:** 1.34  |  **Dibuat:** 11 November 2026  |  **Pengelola:** Project Manager  |  **Terakhir diperbarui:** 29 November 2026
+**Versi:** 1.38  |  **Dibuat:** 11 November 2026  |  **Pengelola:** Project Manager  |  **Terakhir diperbarui:** 29 November 2026
 
 
 
@@ -103,7 +103,7 @@ Log kerja proyek: task yang sudah dikerjakan, perubahan yang dilakukan, keputusa
 
 
 
-| Task selesai | 69 dari 110 task (103 task MVP + BSD-114/115/116/117/118/84/86/36/87; 10 task penjemputan Fase 2 dihitung terpisah) (BSD-01 s.d. BSD-17 selesai; dokumen perencanaan, design system, dan prototype nasabah selesai, lihat bagian 4). BSD-21 s.d. BSD-31 dan BSD-37–39 (fondasi backend, auth, RBAC, CRUD unit & kategori, API harga) selesai 17–22 Nov 2026, BSD-33–34 (auth FE) selesai 19 Nov 2026, lalu BSD-49/50/52/53/55 (API pengajuan setoran + estimasi nilai, layar setor nasabah, daftar pengajuan petugas per unit yang membaca API sungguhan) selesai 18–19 Nov 2026, serta BSD-56/57/58/59/60/61/62/63 (penerimaan pengajuan, timbang aktual, snapshot harga, kalkulasi nilai server, konfirmasi atomik/idempotent, jejak perubahan status, pembatalan/koreksi pasca-konfirmasi, UI timbang/konfirmasi) selesai 19–22 Nov 2026, BSD-65 (API riwayat dan detail transaksi nasabah) dan BSD-66 (saldo/nilai akumulatif dari transaksi) selesai 23 Nov 2026 — E3 selesai, E4/E5/E7/E8/E9 berjalan. Ralat hitungan 22 Nov 2026: BSD-64 sudah dicentang di backlog sejak 18 Nov 2026 tetapi sebelumnya tidak ikut dihitung, sehingga progres lama 43/103 seharusnya 44/103. Sinkronisasi 25 Nov 2026: BSD-44 diverifikasi dari kode detail unit yang sudah ada dan BSD-45 diselesaikan dengan validasi query + test filter; BSD-47 diverifikasi dari kode halaman setor yang sudah ada; BSD-48 menghubungkan pencarian/filter UI ke `GET /units`; hitungan kini mengikuti centang backlog 60/103. Sinkronisasi 29 Nov 2026: BSD-114 menyelesaikan stabilisasi baseline BMC (pickup, pencairan, promo, MIS, pilot) sehingga progres 61/104, lalu BSD-115 menambahkan UI pencairan dan klaim promo sehingga progres 62/105, serta BSD-116 menambahkan penjualan off-taker dan laporan MIS backend sehingga progres 63/106, lalu BSD-117 mengganti dashboard admin placeholder dengan laporan MIS sehingga progres 64/107, dan BSD-118 menambahkan pengingat pemilahan mingguan pilot sehingga progres 65/108 (E16 selesai), lalu BSD-84 menyelaraskan test lama dengan saldo net+promo−penarikan, stok sorting hub, dan fee jemput sehingga progres 66/109 (E13 1/13), lalu BSD-36 dan BSD-87 menguji akses lintas peran/pengguna/unit dan input berbahaya sehingga progres 68/110 (E4 6/8, E13 2/13), lalu BSD-86 menambahkan e2e alur transaksi nasabah–petugas memakai Playwright sehingga progres 69/110 (E4 6/8, E13 3/13) |
+| Task selesai | 70 dari 110 task (103 task MVP + BSD-114/115/116/117/118/84/85/86/36/87; 10 task penjemputan Fase 2 dihitung terpisah) (BSD-01 s.d. BSD-17 selesai; dokumen perencanaan, design system, dan prototype nasabah selesai, lihat bagian 4). BSD-21 s.d. BSD-31 dan BSD-37–39 (fondasi backend, auth, RBAC, CRUD unit & kategori, API harga) selesai 17–22 Nov 2026, BSD-33–34 (auth FE) selesai 19 Nov 2026, lalu BSD-49/50/52/53/55 (API pengajuan setoran + estimasi nilai, layar setor nasabah, daftar pengajuan petugas per unit yang membaca API sungguhan) selesai 18–19 Nov 2026, serta BSD-56/57/58/59/60/61/62/63 (penerimaan pengajuan, timbang aktual, snapshot harga, kalkulasi nilai server, konfirmasi atomik/idempotent, jejak perubahan status, pembatalan/koreksi pasca-konfirmasi, UI timbang/konfirmasi) selesai 19–22 Nov 2026, BSD-65 (API riwayat dan detail transaksi nasabah) dan BSD-66 (saldo/nilai akumulatif dari transaksi) selesai 23 Nov 2026 — E3 selesai, E4/E5/E7/E8/E9 berjalan. Ralat hitungan 22 Nov 2026: BSD-64 sudah dicentang di backlog sejak 18 Nov 2026 tetapi sebelumnya tidak ikut dihitung, sehingga progres lama 43/103 seharusnya 44/103. Sinkronisasi 25 Nov 2026: BSD-44 diverifikasi dari kode detail unit yang sudah ada dan BSD-45 diselesaikan dengan validasi query + test filter; BSD-47 diverifikasi dari kode halaman setor yang sudah ada; BSD-48 menghubungkan pencarian/filter UI ke `GET /units`; hitungan kini mengikuti centang backlog 60/103. Sinkronisasi 29 Nov 2026: BSD-114 menyelesaikan stabilisasi baseline BMC (pickup, pencairan, promo, MIS, pilot) sehingga progres 61/104, lalu BSD-115 menambahkan UI pencairan dan klaim promo sehingga progres 62/105, serta BSD-116 menambahkan penjualan off-taker dan laporan MIS backend sehingga progres 63/106, lalu BSD-117 mengganti dashboard admin placeholder dengan laporan MIS sehingga progres 64/107, dan BSD-118 menambahkan pengingat pemilahan mingguan pilot sehingga progres 65/108 (E16 selesai), lalu BSD-84 menyelaraskan test lama dengan saldo net+promo−penarikan, stok sorting hub, dan fee jemput sehingga progres 66/109 (E13 1/13), lalu BSD-36 dan BSD-87 menguji akses lintas peran/pengguna/unit dan input berbahaya sehingga progres 68/110 (E4 6/8, E13 2/13), lalu BSD-86 menambahkan e2e alur transaksi nasabah-petugas memakai Playwright sehingga progres 69/110 (E4 6/8, E13 3/13), lalu BSD-85 merangkum eksekusi TC-01–TC-10 ke `docs/LAPORAN_HASIL_UJI_TC01-TC10.md` sehingga progres 70/110 (E13 4/13) |
 
 
 
@@ -203,7 +203,7 @@ Log kerja proyek: task yang sudah dikerjakan, perubahan yang dilakukan, keputusa
 
 
 
-| E13 | Pengujian, deployment, pilot | 5+ | 3 / 13 | Sedang berjalan (BSD-84, BSD-86, dan BSD-87 selesai: unit 22/22, e2e BE 69/69 dari 10 suite, e2e FE 1/1 alur transaksi; BSD-85 dan BSD-88–96 menyusul) |
+| E13 | Pengujian, deployment, pilot | 5+ | 4 / 13 | Sedang berjalan (BSD-84, BSD-86, BSD-87, dan BSD-85 selesai: unit 22/22, e2e BE 69/69 dari 10 suite, e2e FE 1/1 alur transaksi, laporan TC-01–TC-10 dengan 10/10 lulus; 3 catatan tindak lanjut R-1/R-2/R-3. BSD-88–96 menyusul) |
 
 
 
@@ -864,6 +864,8 @@ Urutan terbaru di bawah. Format kolom: tanggal, ID task, uraian pekerjaan, pelak
 
 | 29 Nov 2026 | BSD-86 | E2E FE memakai Playwright untuk alur lengkap: nasabah mengajukan setoran antar sendiri, petugas menerima dan memeriksa, menimbang berat aktual, memindai QR, mengonfirmasi, lalu nasabah melihat riwayat dan detail setoran selesai. Unit, kategori, dan harga aktif dicari lewat API sehingga test tidak bergantung pada nilai seed lokal; nilai final yang ditampilkan dibandingkan dengan berat aktual dikali harga, dan berbeda dari nilai estimasi. | Zhafran Najib | `fe-bsd/e2e/transaction-flow.spec.ts`, `fe-bsd/playwright.config.ts`, `fe-bsd/package.json`, `fe-bsd/.gitignore`, `docs/BACKLOG..md`; dependency baru `@playwright/test` 1.65.1; Chromium v1255 berada di `C:\Projects\Bank-Sampah-Digital\_runtime\playwright-browsers` (set `PLAYWRIGHT_BROWSERS_PATH` ke folder itu, lalu jalankan `npm run test:e2e` dari `fe-bsd`); e2e FE 1/1 lulus, `tsc --noEmit` bersih, lint 0 error (16 warning lama), build 50 route lulus | Selesai |
 
+| 29 Nov 2026 | BSD-85 | Laporan eksekusi TC-01–TC-10 disusun dari bukti BSD-84/86/87: 10/10 lulus, tanpa temuan kritis. Enam TC otomatis penuh; empat lainnya otomatis + verifikasi manual. Tiga catatan tindak lanjut: R-1 test regresi snapshot harga pasca-konfirmasi (TC-05, wajib menurut `be-bsd/AGENTS.md`), R-2 simulasi putus jaringan saat retry (TC-09), R-3 assertion e2e detail unit (TC-02). Suite tidak dijalankan ulang karena BSD-85 hanya menyentuh `docs/`. | Zhafran Najib | `docs/LAPORAN_HASIL_UJI_TC01-TC10.md`, `docs/BACKLOG..md`; bukti: unit 22/22, e2e BE 69/69 dari 10 suite, e2e FE 1/1 | Selesai |
+
 
 
 
@@ -939,6 +941,7 @@ Format mengikuti Keep a Changelog. Versi mengikuti Semantic Versioning (0.x.y se
 - [BSD-36][BE] Kriteria akses lintas peran dan lintas pengguna tertutup oleh suite auth, riwayat transaksi, dan keamanan dasar.
 - [BSD-86][FE] Test Playwright alur pengajuan, timbang aktual, konfirmasi QR, dan riwayat selesai lintas dua sesi nasabah/petugas.
 - [BSD-86][FE] Data uji (unit, kategori, harga) ditemukan dari API agar tetap lulus bila data lokal berbeda dari seed; nilai final server dibedakan dari estimasi nasabah.
+- [BSD-85][DOCS] Laporan hasil uji TC-01–TC-10 berisi status tiap skenario, bukti suite, dan tiga catatan tindak lanjut (R-1/R-2/R-3).
 
 
 
@@ -2083,6 +2086,7 @@ Format mengikuti Keep a Changelog. Versi mengikuti Semantic Versioning (0.x.y se
 | 1.35 | 29 Nov 2026 | Selesaikan BSD-84: seluruh suite e2e backend hijau setelah mock/ekspektasi diselaraskan dengan saldo BMC, fee jemput, dan stok sorting hub; progres 66/109, E13 1/13 | Zhafran Najib |
 | 1.36 | 29 Nov 2026 | Selesaikan BSD-87 dan menutup BSD-36: uji akses lintas nasabah/unit dan input berbahaya; e2e 69/69 dari 10 suite; progres 68/110, E4 6/8, E13 2/13 | Zhafran Najib |
 | 1.37 | 29 Nov 2026 | Selesaikan BSD-86: e2e FE alur transaksi nasabah-petugas dengan Playwright, data uji dinamis dari API; progres 69/110, E13 3/13 | Zhafran Najib |
+| 1.38 | 29 Nov 2026 | Selesaikan BSD-85: laporan hasil uji TC-01–TC-10 (10/10 lulus) beserta bukti suite dan catatan R-1/R-2/R-3; progres 70/110, E13 4/13 | Zhafran Najib |
 
 | 1.33 | 29 Nov 2026 | Selesaikan BSD-117: dashboard admin MIS menggantikan placeholder (stok, tren, laba-rugi) dengan state loading/error dan label simulasi; progres 64/107, E16 4/5 | Zhafran Najib |
 

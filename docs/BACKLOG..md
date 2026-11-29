@@ -988,13 +988,15 @@ Selesai kalau:
 - [x] Kalkulasi, snapshot harga, RBAC, dan idempotensi ada test-nya
 - [x] `npm test` lulus
 
-## [ ] BSD-85 · Eksekusi test case TC-01 sampai TC-10
+## [x] BSD-85 · Eksekusi test case TC-01 sampai TC-10
 **SA 2** · S5 · 5 SP · Prasyarat: BSD-60
 
 Boleh sentuh: `docs/`
 
 Selesai kalau:
-- [ ] Laporan hasil uji memuat status tiap TC
+- [x] Laporan hasil uji memuat status tiap TC
+
+Catatan penyelesaian (29 Nov 2026): `docs/LAPORAN_HASIL_UJI_TC01-TC10.md` memuat status ke-10 skenario PRD v1.1 §16.1 beserta bukti suite (unit 22/22, e2e BE 69/69, e2e FE 1/1). Semua TC lulus; tidak ada temuan kritis. Tiga catatan tindak lanjut: R-1 test otomatis snapshot harga pasca-konfirmasi (TC-05, wajib menurut `be-bsd/AGENTS.md`), R-2 simulasi putus jaringan saat retry (TC-09), dan R-3 assertion e2e detail unit (TC-02).
 
 ## [x] BSD-86 · End-to-end test alur utama
 **Zhafran** · S5 · 5 SP · Prasyarat: BSD-67
