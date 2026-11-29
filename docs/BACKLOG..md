@@ -463,13 +463,13 @@ Prioritas P1.
 Selesai kalau:
 - [ ] Nasabah dapat melihat dan mengubah data profil yang diizinkan (FR-03)
 
-## [ ] BSD-36 · Test otomatis auth dan RBAC
+## [x] BSD-36 · Test otomatis auth dan RBAC
 **Zhafran** · S2 · 3 SP · Prasyarat: BSD-31
 
 Boleh sentuh: `be-bsd/src/**/*.spec.ts`, `be-bsd/test/`
 
 Selesai kalau:
-- [ ] Akses lintas role dan lintas pengguna ditolak (dasar TC-07, TC-08)
+- [x] Akses lintas role dan lintas pengguna ditolak (dasar TC-07, TC-08)
 
 ---
 
@@ -1004,14 +1004,14 @@ Boleh sentuh: `fe-bsd/e2e/`
 Selesai kalau:
 - [ ] Alur pengajuan, penimbangan, transaksi selesai, riwayat lulus end-to-end
 
-## [ ] BSD-87 · Uji keamanan dasar
+## [x] BSD-87 · Uji keamanan dasar
 **Zhafran** · S5 · 3 SP · Prasyarat: BSD-84
 
 Boleh sentuh: `be-bsd/test/`, `docs/`
 
 Selesai kalau:
-- [ ] Akses antar-nasabah, antar-unit, dan input berbahaya diuji
-- [ ] Tidak ada temuan kritis terbuka
+- [x] Akses antar-nasabah, antar-unit, dan input berbahaya diuji
+- [x] Tidak ada temuan kritis terbuka
 
 ## [ ] BSD-88 · Lingkungan staging dan produksi
 **Zhafran** · S5 · 5 SP · Prasyarat: BSD-07
