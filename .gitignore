@@ -11,3 +11,4 @@ coverage/
 .claude/
 opencode.json
 .claude/launch.json
+_runtime/

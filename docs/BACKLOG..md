@@ -996,13 +996,13 @@ Boleh sentuh: `docs/`
 Selesai kalau:
 - [ ] Laporan hasil uji memuat status tiap TC
 
-## [ ] BSD-86 · End-to-end test alur utama
+## [x] BSD-86 · End-to-end test alur utama
 **Zhafran** · S5 · 5 SP · Prasyarat: BSD-67
 
 Boleh sentuh: `fe-bsd/e2e/`
 
 Selesai kalau:
-- [ ] Alur pengajuan, penimbangan, transaksi selesai, riwayat lulus end-to-end
+- [x] Alur pengajuan, penimbangan, transaksi selesai, riwayat lulus end-to-end
 
 ## [x] BSD-87 · Uji keamanan dasar
 **Zhafran** · S5 · 3 SP · Prasyarat: BSD-84
