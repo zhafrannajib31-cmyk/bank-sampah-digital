@@ -1,4 +1,4 @@
-import { request } from "@/lib/api";
+import { API_BASE_URL, request } from "@/lib/api";
 import { clearSession, getRefreshToken, saveSession, type AuthSession } from "@/lib/auth";
 import "./mock-auth";
 
@@ -19,6 +19,13 @@ export async function register(body: {
   const session = await request<AuthResponse>("/auth/register", { method: "POST", body });
   saveSession(session);
   return session;
+}
+
+/** URL login Google di be-bsd; null saat FE berjalan tanpa backend (mode simulasi). */
+export function googleLoginUrl(next?: string) {
+  if (!API_BASE_URL) return null;
+  const query = next ? `?${new URLSearchParams({ next })}` : "";
+  return `${API_BASE_URL}/auth/google${query}`;
 }
 
 export function forgotPassword(body: { email: string }) {

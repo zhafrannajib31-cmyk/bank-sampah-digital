@@ -5,12 +5,17 @@ import {
   HttpCode,
   HttpStatus,
   Get,
+  Query,
+  Res,
+  Logger,
+  HttpException,
   UseGuards,
   Patch,
   ConflictException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -25,6 +30,8 @@ import { Public } from '../../common/public.decorator';
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
+
   constructor(private readonly auth: AuthService) {}
 
   @Post('register')
@@ -48,6 +55,48 @@ export class AuthController {
   @ApiResponse({ status: 400, description: 'Validasi gagal' })
   async login(@Body() dto: LoginDto) {
     return this.auth.login(dto);
+  }
+
+  @Get('google')
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @ApiOperation({ summary: 'Mulai login dengan Google (redirect ke halaman izin Google)' })
+  @ApiResponse({ status: 302, description: 'Redirect ke Google' })
+  @ApiResponse({ status: 503, description: 'Kredensial Google belum dikonfigurasi' })
+  async google(@Query('next') next: string | undefined, @Res() res: Response) {
+    res.redirect(await this.auth.googleAuthUrl(next));
+  }
+
+  @Get('google/callback')
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @ApiOperation({ summary: 'Callback OAuth Google: verifikasi akun lalu redirect ke FE dengan sesi' })
+  @ApiResponse({ status: 302, description: 'Redirect ke halaman callback FE atau login dengan pesan error' })
+  async googleCallback(
+    @Query('code') code: string | undefined,
+    @Query('state') state: string | undefined,
+    @Query('error') error: string | undefined,
+    @Res() res: Response,
+  ) {
+    const frontend = this.frontendUrl();
+    if (error || !code || !state) {
+      res.redirect(`${frontend}/login?google_error=${encodeURIComponent('Login Google dibatalkan.')}`);
+      return;
+    }
+    try {
+      const { user, accessToken, refreshToken, next } = await this.auth.googleCallback(code, state);
+      const payload = new URLSearchParams({
+        accessToken,
+        refreshToken,
+        user: JSON.stringify(user),
+        next: next ?? '',
+      });
+      res.redirect(`${frontend}/auth/google/callback#${payload.toString()}`);
+    } catch (err) {
+      const message = this.errorMessage(err);
+      this.logger.warn(`Login Google gagal: ${message}`);
+      res.redirect(`${frontend}/login?google_error=${encodeURIComponent(message)}`);
+    }
   }
 
   @Post('logout')
@@ -116,5 +165,21 @@ export class AuthController {
   @ApiResponse({ status: 401, description: 'Belum login' })
   async updateProfile(@CurrentUser() identity: { sub: string }, @Body() dto: UpdateProfileDto) {
     return this.auth.updateProfile(identity.sub, dto);
+  }
+
+  /** Origin FE tujuan redirect setelah OAuth; hanya dari env, bukan dari parameter request. */
+  private frontendUrl(): string {
+    const configured = process.env['FRONTEND_URL'] ?? process.env['CORS_ORIGINS']?.split(',')[0];
+    return (configured ?? 'http://localhost:3000').trim().replace(/\/+$/, '');
+  }
+
+  private errorMessage(err: unknown): string {
+    if (err instanceof HttpException) {
+      const response = err.getResponse();
+      const message =
+        typeof response === 'string' ? response : (response as { message?: unknown }).message;
+      if (typeof message === 'string') return message;
+    }
+    return 'Login Google gagal. Silakan coba lagi.';
   }
 }

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { userMessage } from "@/lib/api";
 import { postLoginPath } from "@/lib/auth";
-import { register } from "./api";
+import { googleLoginUrl, register } from "./api";
 import { Asset } from "@/components/ui/asset";
 import {
   AuthCaption,
@@ -193,7 +193,7 @@ export function RegisterForm() {
             {isLoading ? "Mendaftarkan…" : "Daftar"}
           </button>
           <OrDivider label="ATAU DAFTAR DENGAN" />
-          <GoogleButton label="Lanjutkan dengan Google" />
+          <GoogleButton label="Lanjutkan dengan Google" href={googleLoginUrl()} />
         </div>
       </form>
 

@@ -3,6 +3,7 @@ import {
   UnauthorizedException,
   ConflictException,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
@@ -238,6 +239,155 @@ export class AuthService {
         updatedAt: true,
       },
     });
+  }
+
+  /** URL halaman izin Google dengan state bertanda tangan (anti-CSRF, berlaku 10 menit). */
+  async googleAuthUrl(next?: string): Promise<string> {
+    const { clientId, redirectUri } = this.googleConfig();
+    const safeNext = next?.startsWith('/') && !next.startsWith('//') ? next : undefined;
+    const state = await this.jwt.signAsync(
+      { purpose: 'google', next: safeNext },
+      { expiresIn: '10m' },
+    );
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      response_type: 'code',
+      scope: 'openid email profile',
+      state,
+      prompt: 'select_account',
+    });
+    return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+  }
+
+  /** Tukar code OAuth dengan profil Google terverifikasi, lalu terbitkan sesi aplikasi. */
+  async googleCallback(code: string, state: string) {
+    const config = this.googleConfig();
+    let next: string | undefined;
+    try {
+      const payload = await this.jwt.verifyAsync<{ purpose?: string; next?: string }>(state);
+      if (payload.purpose !== 'google') throw new Error('state tidak valid');
+      next = payload.next;
+    } catch {
+      throw new UnauthorizedException({
+        message: 'Sesi login Google kedaluwarsa. Silakan coba lagi.',
+        code: 'INVALID_OAUTH_STATE',
+      });
+    }
+
+    const identity = await this.fetchGoogleIdentity(code, config);
+    const session = await this.loginWithGoogle(identity);
+    return { ...session, next };
+  }
+
+  /** Tautkan email Google ke akun yang ada, atau buat akun nasabah baru. Role tidak pernah diambil dari Google. */
+  async loginWithGoogle(identity: {
+    email: string;
+    name: string;
+    emailVerified: boolean;
+  }) {
+    if (!identity.emailVerified) {
+      throw new UnauthorizedException({
+        message: 'Email Google belum terverifikasi.',
+        code: 'GOOGLE_EMAIL_UNVERIFIED',
+      });
+    }
+    const email = identity.email.trim().toLowerCase();
+    const select = { id: true, email: true, name: true, role: true, status: true } as const;
+
+    let user = await this.prisma.user.findFirst({ where: { email }, select });
+    if (!user) {
+      try {
+        user = await this.prisma.user.create({
+          data: {
+            name: identity.name.trim() || email.split('@')[0],
+            email,
+            // Kata sandi acak: akun Google tidak punya kata sandi, login email/password tetap gagal.
+            passwordHash: hashPassword(generateRefreshToken(), generateSalt()),
+            role: 'nasabah',
+            status: 'active',
+          },
+          select,
+        });
+      } catch {
+        // Dua login bersamaan bisa balapan membuat akun; pakai akun yang sudah dibuat.
+        user = await this.prisma.user.findFirst({ where: { email }, select });
+        if (!user) throw new UnauthorizedException({
+          message: 'Gagal masuk dengan Google. Silakan coba lagi.',
+          code: 'GOOGLE_LOGIN_FAILED',
+        });
+      }
+    }
+
+    if (user.status !== 'active') {
+      throw new UnauthorizedException({
+        message: 'Akun tidak aktif. Hubungi administrator.',
+        code: 'ACCOUNT_INACTIVE',
+      });
+    }
+
+    const tokens = await this.issueTokens(user.id, user.role, user.status);
+    return { user, ...tokens };
+  }
+
+  private googleConfig() {
+    const clientId = process.env['GOOGLE_CLIENT_ID'];
+    const clientSecret = process.env['GOOGLE_CLIENT_SECRET'];
+    const redirectUri = process.env['GOOGLE_REDIRECT_URI'];
+    if (!clientId || !clientSecret || !redirectUri) {
+      throw new ServiceUnavailableException({
+        message: 'Login Google belum dikonfigurasi',
+        code: 'GOOGLE_NOT_CONFIGURED',
+      });
+    }
+    return { clientId, clientSecret, redirectUri };
+  }
+
+  private async fetchGoogleIdentity(
+    code: string,
+    config: { clientId: string; clientSecret: string; redirectUri: string },
+  ) {
+    const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: config.clientId,
+        client_secret: config.clientSecret,
+        redirect_uri: config.redirectUri,
+        grant_type: 'authorization_code',
+      }),
+    });
+    const tokenBody = (await tokenResponse.json().catch(() => ({}))) as { id_token?: string };
+    if (!tokenResponse.ok || !tokenBody.id_token) {
+      throw new UnauthorizedException({
+        message: 'Gagal memverifikasi akun Google. Silakan coba lagi.',
+        code: 'GOOGLE_TOKEN_EXCHANGE_FAILED',
+      });
+    }
+
+    // tokeninfo memverifikasi tanda tangan, masa berlaku, dan audiens id_token di sisi Google.
+    const infoResponse = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(tokenBody.id_token)}`,
+    );
+    const info = (await infoResponse.json().catch(() => ({}))) as {
+      aud?: string;
+      email?: string;
+      email_verified?: string | boolean;
+      name?: string;
+    };
+    if (!infoResponse.ok || info.aud !== config.clientId || !info.email) {
+      throw new UnauthorizedException({
+        message: 'Gagal memverifikasi akun Google. Silakan coba lagi.',
+        code: 'GOOGLE_TOKEN_INVALID',
+      });
+    }
+
+    return {
+      email: info.email,
+      name: info.name ?? '',
+      emailVerified: info.email_verified === true || info.email_verified === 'true',
+    };
   }
 
   private async issueTokens(userId: string, role: UserRole, status: UserStatus) {

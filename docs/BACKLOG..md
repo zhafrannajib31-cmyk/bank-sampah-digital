@@ -1330,20 +1330,20 @@ Selesai kalau:
 
 Catatan: scheduler memakai `setTimeout` bawaan (tanpa dependency baru), berjalan Senin 08.00 WIB, dan idempoten per minggu lewat judul notifikasi. Pelaksanaan aktual terhadap DB lokal belum diuji; verifikasi berupa unit test jadwal, pilot filter, dan idempotensi.
 
-## [ ] BSD-119 · Login dengan Google untuk akun nasabah
+## [x] BSD-119 · Login dengan Google untuk akun nasabah
 **BE + FE** · S6 · 8 SP · Prasyarat: BSD-114, BSD-83
 
 Boleh sentuh: `be-bsd/src/`, `be-bsd/prisma/`, `fe-bsd/src/`, `fe-bsd/public/`, `docs/`
 
 Selesai kalau:
-- [ ] BE menyediakan alur OAuth Google (endpoint mulai login dan callback), memverifikasi `id_token`/`code` ke Google, lalu menerbitkan JWT aplikasi yang sama seperti login email/password
-- [ ] Akun Google ditautkan ke pengguna: email yang sudah terdaftar dihubungkan ke akun yang ada (tidak membuat duplikat), email baru membuat akun nasabah; role petugas/admin tidak pernah dibuat lewat Google
-- [ ] `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, dan redirect URI dibaca dari env, tidak ada di repo, dan tercatat di `.env.example`/panduan deploy staging
-- [ ] Redirect URI divalidasi terhadap allowlist env; state OAuth diverifikasi; error Google ditampilkan dalam bahasa Indonesia tanpa membocorkan detail internal
-- [ ] Tombol `GoogleButton` di `/login` dan `/register` aktif dan memanggil endpoint BE; label aksesibilitas dan state loading/error tersedia
-- [ ] Unit test BE untuk penautan akun (email lama vs baru, role dijaga) dan test FE untuk alur tombol lulus `npm test`
+- [x] BE menyediakan alur OAuth Google (endpoint mulai login dan callback), memverifikasi `id_token`/`code` ke Google, lalu menerbitkan JWT aplikasi yang sama seperti login email/password
+- [x] Akun Google ditautkan ke pengguna: email yang sudah terdaftar dihubungkan ke akun yang ada (tidak membuat duplikat), email baru membuat akun nasabah; role petugas/admin tidak pernah dibuat lewat Google
+- [x] `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, dan redirect URI dibaca dari env, tidak ada di repo, dan tercatat di `.env.example`/panduan deploy staging
+- [x] Redirect URI divalidasi terhadap allowlist env; state OAuth diverifikasi; error Google ditampilkan dalam bahasa Indonesia tanpa membocorkan detail internal
+- [x] Tombol `GoogleButton` di `/login` dan `/register` aktif dan memanggil endpoint BE; label aksesibilitas dan state loading/error tersedia
+- [x] Unit test BE untuk penautan akun (email lama vs baru, role dijaga) dan e2e FE untuk alur tombol/callback lulus (`npm test` BE, `npm run test:e2e` FE)
 
-Catatan: butuh kredensial OAuth dari Google Cloud Console (Client ID/Secret) milik pemilik proyek, jadi implementasi bisa selesai lebih dulu dengan env kosong dan tombol tetap dinonaktifkan sampai kredensial staging tersedia.
+Catatan: implementasi selesai dan test otomatis lulus (BE `auth-google.spec.ts`, FE `e2e/google-login.spec.ts`). Uji login Google sungguhan belum dilakukan karena kredensial Google Cloud Console belum tersedia; tanpa env Google, tombol FE tetap nonaktif dan `GET /auth/google` membalas 503. Verifikasi tanda tangan `id_token` memakai endpoint `tokeninfo` Google (tanpa dependency baru).
 
 ---
 

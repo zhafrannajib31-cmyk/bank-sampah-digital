@@ -79,19 +79,31 @@ export function AuthLink({ className, ...props }: ComponentProps<"a">) {
 export const primaryPillClass =
   "flex h-[45px] w-full items-center justify-center rounded-full bg-primary font-sans text-[14px] font-bold text-foreground shadow-[0_4px_2px_rgba(0,0,0,0.1)] transition-colors hover:bg-primary-hover active:bg-primary-active focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60";
 
-/** Tombol Google sesuai desain. Belum ada login Google di MVP, jadi dinonaktifkan. */
-export function GoogleButton({ label }: { label: string }) {
+/**
+ * Tombol Google sesuai desain. Tanpa `href` (FE mode simulasi / BE belum dikonfigurasi) tombol dinonaktifkan.
+ */
+export function GoogleButton({ label, href }: { label: string; href?: string | null }) {
+  const className =
+    "flex h-[45px] w-full items-center justify-center gap-3 rounded-full bg-white font-inter text-[12px] text-black shadow-[0_4px_2px_rgba(0,0,0,0.1)] focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none";
+  if (!href) {
+    return (
+      <button
+        type="button"
+        disabled
+        aria-label={`${label} (belum tersedia)`}
+        title="Belum tersedia"
+        className={`${className} disabled:cursor-not-allowed`}
+      >
+        <Asset src="/auth/icon-google.svg" width={18} height={18} />
+        {label}
+      </button>
+    );
+  }
   return (
-    <button
-      type="button"
-      disabled
-      aria-label={`${label} (belum tersedia)`}
-      title="Belum tersedia"
-      className="flex h-[45px] w-full items-center justify-center gap-3 rounded-full bg-white font-inter text-[12px] text-black shadow-[0_4px_2px_rgba(0,0,0,0.1)] disabled:cursor-not-allowed"
-    >
+    <a href={href} className={className}>
       <Asset src="/auth/icon-google.svg" width={18} height={18} />
       {label}
-    </button>
+    </a>
   );
 }
 

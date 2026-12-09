@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 import { API_BASE_URL, userMessage } from "@/lib/api";
 import { postLoginPath } from "@/lib/auth";
 import { cn } from "@/lib/cn";
-import { login } from "./api";
+import { googleLoginUrl, login } from "./api";
 import { Asset } from "@/components/ui/asset";
 import {
   AuthCaption,
@@ -37,10 +37,11 @@ const personas: { id: Persona; label: string; icon: { src: string; w: number; h:
 
 export function LoginForm() {
   const router = useRouter();
-  const next = useSearchParams().get("next") ?? undefined;
+  const searchParams = useSearchParams();
+  const next = searchParams.get("next") ?? undefined;
   const [persona, setPersona] = useState<Persona>("nasabah");
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(searchParams.get("google_error"));
   const [isLoading, setIsLoading] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -149,7 +150,7 @@ export function LoginForm() {
             {isLoading ? "Memproses…" : "Masuk"}
           </button>
           <OrDivider />
-          <GoogleButton label="Masuk dengan Google" />
+          <GoogleButton label="Masuk dengan Google" href={googleLoginUrl(next)} />
         </div>
       </form>
 

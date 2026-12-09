@@ -17,6 +17,8 @@ Copy-Item deploy/.env.staging.example deploy/.env.staging
 
 Isi `deploy/.env.staging` dengan nilai asli: kata sandi Postgres, `JWT_SECRET`, domain publik FE/BE, dan (opsional) kredensial Observe. `deploy/.env.staging` sudah diabaikan Git; jangan pernah commit atau tempel nilainya di dokumen.
 
+Login Google (BSD-119) hanya aktif bila `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, dan `GOOGLE_REDIRECT_URI` diisi. Daftarkan `GOOGLE_REDIRECT_URI` (mis. `https://bsd-api.NAMA_DOMAIN.example/auth/google/callback`) sebagai **Authorized redirect URI** di Google Cloud Console.
+
 `NEXT_PUBLIC_API_URL` tertanam di bundle FE saat build — ubah nilainya **sebelum** menjalankan skrip, lalu biarkan skrip membangun ulang FE.
 
 ## 2. Nyalakan PostgreSQL
