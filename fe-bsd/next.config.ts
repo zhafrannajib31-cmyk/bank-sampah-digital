@@ -5,6 +5,15 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["*.ngrok-free.app", "*.ngrok-free.dev", "*.ngrok.io", "*.ngrok.app"],
   cacheComponents: true,
   partialPrefetching: true,
+  // Proxy same-origin: satu tunnel (mis. ngrok ke port 3000) cukup untuk testing di HP.
+  async rewrites() {
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${process.env.API_PROXY_URL ?? "http://localhost:3001"}/:path*`,
+      },
+    ];
+  },
   // Gambar statis di public/ tidak ber-hash: cache 1 hari + revalidate di latar (shortcut: ganti nama berkas
   // atau perpanjang cache bila aset sering berubah). Halaman dan data pengguna tidak ikut di-cache.
   async headers() {
