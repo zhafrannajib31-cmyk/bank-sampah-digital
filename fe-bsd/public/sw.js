@@ -1,10 +1,11 @@
 // Service worker (BSD-78 install, BSD-79 cache dasar).
 // Strategi: halaman dan API selalu network-first/network-only (data transaksi dan saldo tidak pernah
 // disimpan di cache); jika navigasi gagal karena offline, tampilkan halaman /offline.
-// Aset statis bernama-hash (/_next/static, /icons) disimpan cache-first.
+// Aset statis (/_next/static, /icons) network-first dengan cadangan cache saat offline: nama chunk dev
+// tidak ber-hash, jadi cache-first menyajikan bundle lama terus-menerus.
 // shortcut: halaman /offline di-cache saat install tanpa aset CSS/JS-nya; aset itu masuk cache setelah
 // pernah dimuat online. Upgrade ke precache penuh jika halaman offline harus tampil dari instalasi pertama.
-const VERSION = "bsd-v2";
+const VERSION = "bsd-v3";
 const CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline";
 
@@ -43,17 +44,15 @@ self.addEventListener("fetch", (event) => {
 
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
     event.respondWith(
-      caches.match(request).then(
-        (hit) =>
-          hit ||
-          fetch(request).then((response) => {
-            if (response.ok) {
-              const copy = response.clone();
-              caches.open(CACHE).then((cache) => cache.put(request, copy));
-            }
-            return response;
-          }),
-      ),
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((hit) => hit || Response.error())),
     );
   }
 });
