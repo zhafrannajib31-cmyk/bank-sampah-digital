@@ -62,7 +62,11 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  /**
+   * `silent` dipakai penyegaran berkala: data lama tetap tampil, kegagalan jaringan
+   * tidak mengubah layar jadi error.
+   */
+  const load = useCallback(async (silent = false) => {
     try {
       const [rawUnits, rawCategories, rawPrices, rawDeposits, transactions, withdrawals] =
         await Promise.all([
@@ -81,7 +85,9 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
 
       setPrices(activePrices);
       setCategories(
-        activeCategories.map((category) => toCategory(category, resolvePrice(activePrices, category.id))),
+        activeCategories.map((category) =>
+          toCategory(category, resolvePrice(activePrices, category.id)),
+        ),
       );
       setUnits(
         rawUnits
@@ -96,7 +102,9 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
           ),
       );
 
-      const byDeposit = new Map(transactions.map((transaction) => [transaction.depositId, transaction]));
+      const byDeposit = new Map(
+        transactions.map((transaction) => [transaction.depositId, transaction]),
+      );
       setDeposits(rawDeposits.map((deposit) => toDeposit(deposit, byDeposit.get(deposit.id))));
       setSaldo(Number(withdrawals.saldo));
       setWithdrawalData(withdrawals);
@@ -106,15 +114,23 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
       const user = getSessionUser();
       if (user) setProfile((current) => ({ ...current, name: user.name, email: user.email }));
     } catch (cause) {
-      setError(userMessage(cause));
+      if (!silent) setError(userMessage(cause));
     } finally {
-      setIsLoading(false);
+      if (!silent) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- memuat data API; semua setState terjadi setelah await
     void load();
+  }, [load]);
+
+  // Saldo/riwayat ikut berubah saat petugas mengonfirmasi; cukup polling 5 detik, tanpa dependency baru.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void load(true);
+    }, 5000);
+    return () => clearInterval(timer);
   }, [load]);
 
   const categoriesForUnit = useCallback(
