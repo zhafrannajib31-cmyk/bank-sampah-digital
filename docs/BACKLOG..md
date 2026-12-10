@@ -1026,6 +1026,8 @@ Selesai kalau:
 
 Catatan (30 Nov 2026): arah hosting diputuskan ke home server. `deploy/start-staging.ps1`, `deploy/.env.staging.example`, dan `docs/PANDUAN_DEPLOYMENT_HOME_SERVER.md` sudah disiapkan; skrip lolos uji `-ValidateOnly` untuk env lengkap dan menolak env yang kurang. `deploy/.env.staging` diabaikan Git. Kriteria pertama belum dicentang karena FE/BE/Postgres belum dijalankan dan diverifikasi di laptop home server (butuh bukti `GET /health` dan halaman FE).
 
+Catatan (10 Des 2026): arah hosting diubah ke **Vercel untuk FE**, dengan BE + PostgreSQL di Railway (`docs/PANDUAN_DEPLOYMENT_VERCEL.md`). BE NestJS tidak dijalankan di Vercel karena butuh proses persisten (`app.listen`, koneksi DB). FE memanggil API same-origin `/api` dan diteruskan Next.js ke BE lewat `API_PROXY_URL`; `fe-bsd/.env.example` mencatat kedua variabel. `next build` lokal lulus (51 route). Kriteria pertama tetap belum dicentang sampai deploy nyata jalan di akun Vercel/Railway dan bukti `/api/health` + halaman login dicatat.
+
 ## [ ] BSD-89 · Backup dan pemulihan database
 **Zhafran** · S5 · 3 SP · Prasyarat: BSD-88
 

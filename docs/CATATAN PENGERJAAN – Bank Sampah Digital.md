@@ -2097,6 +2097,7 @@ Format mengikuti Keep a Changelog. Versi mengikuti Semantic Versioning (0.x.y se
 | 1.39 | 30 Nov 2026 | Selesaikan BSD-90: logging error terstruktur dan redaksi data pribadi di BE/FE; unit 24/24, e2e BE 69/69, build lulus; progres 71/110, E13 5/13 | Zhafran Najib |
 | 1.40 | 30 Nov 2026 | Siapkan konfigurasi staging home server BSD-88: skrip start, contoh env tanpa rahasia, dan panduan tunnel dua hostname; kriteria "berjalan di staging" masih menunggu verifikasi di laptop home server | Zhafran Najib |
 | 1.41 | 09 Des 2026 | Selesaikan BSD-119: login Google (endpoint mulai/callback OAuth di BE, penautan akun by email, state bertanda tangan, env contoh, tombol FE aktif, halaman callback sesi); unit BE 6/6 dan e2e FE 2/2 lulus; uji dengan kredensial Google asli belum dilakukan; progres 72/111, E13 5/13 | Zhafran Najib |
+| 1.42 | 10 Des 2026 | Ubah arah hosting BSD-88 ke Vercel (FE) + Railway (BE, PostgreSQL): panduan `docs/PANDUAN_DEPLOYMENT_VERCEL.md`, `fe-bsd/.env.example` (NEXT_PUBLIC_API_URL=/api, API_PROXY_URL), perbaikan service worker agar chunk dev tidak tersaji dari cache, verifikasi login nasabah + petugas lewat tunnel dari 2 sesi terpisah; deploy nyata belum dijalankan | Zhafran Najib |
 
 | 1.33 | 29 Nov 2026 | Selesaikan BSD-117: dashboard admin MIS menggantikan placeholder (stok, tren, laba-rugi) dengan state loading/error dan label simulasi; progres 64/107, E16 4/5 | Zhafran Najib |
 
