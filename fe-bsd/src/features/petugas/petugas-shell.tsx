@@ -38,10 +38,10 @@ const navItems: AppNavItem[] = [
 /** Layar utama petugas: tiap layar punya header sendiri; menu bawah / rail dipakai bersama. */
 export function PetugasShell({ children }: { children: ReactNode }) {
   return (
-    <div className={`min-h-dvh bg-canvas font-inter ${APP_NAV_CONTENT_CLASS}`}>
+    <div className={`min-h-dvh bg-canvas font-inter ${APP_NAV_CONTENT_CLASS} [--color-primary:#0ea5e9] [--color-primary-active:#0b84ba] [--color-primary-hover:#0d95d2] [--color-primary-soft:#e7f6fd] [--color-primary-strong:#053a52]`}>
       {/* Suspense: halaman Antrean membaca ?tab= dari URL. */}
       <Suspense>{children}</Suspense>
-      <AppNav items={navItems} />
+      <AppNav items={navItems} tone="blue" />
     </div>
   );
 }

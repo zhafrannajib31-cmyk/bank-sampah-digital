@@ -24,11 +24,16 @@ export interface AppNavItem {
 export function AppNav({
   items,
   label = "Navigasi utama",
+  tone = "green",
 }: {
   items: AppNavItem[];
   label?: string;
+  /** Warna aksen menu; petugas memakai biru agar jelas beda dari nasabah. */
+  tone?: "green" | "blue";
 }) {
   const pathname = usePathname();
+  const activePill = tone === "blue" ? "bg-blue-light" : "bg-green-light";
+  const activeText = tone === "blue" ? "text-blue-dark" : "text-green-dark-active";
 
   return (
     <nav
@@ -54,7 +59,7 @@ export function AppNav({
                   <span
                     className={cn(
                       "flex h-7 w-10 items-center justify-center rounded-full",
-                      active && "bg-green-light",
+                      active && activePill,
                     )}
                   >
                     {active ? (item.activeIcon ?? item.icon) : item.icon}
@@ -64,7 +69,7 @@ export function AppNav({
                   className={cn(
                     "text-[12px] leading-[17px] tracking-[-0.275px]",
                     item.center || active
-                      ? "font-semibold text-green-dark-active"
+                      ? cn("font-semibold", activeText)
                       : "font-jakarta font-medium text-nav-idle",
                     active && !item.center && "font-sans",
                     item.center && "font-jakarta font-medium",

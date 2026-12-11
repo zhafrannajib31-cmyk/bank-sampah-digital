@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -21,8 +22,16 @@ import {
   type ApiWithdrawalSummary,
   type WithdrawalInput,
 } from "./api";
+import { formatRupiah } from "./format";
 import { profile as seedProfile } from "./mock-data";
-import type { BankUnit, Deposit, DepositDraft, NasabahProfile, WasteCategory } from "./types";
+import type {
+  BankUnit,
+  Deposit,
+  DepositDraft,
+  DepositStatus,
+  NasabahProfile,
+  WasteCategory,
+} from "./types";
 
 /**
  * Sumber data tunggal layar nasabah. Isi asli dari be-bsd; nama file dipertahankan
@@ -61,6 +70,8 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<NasabahProfile>(seedProfile);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [incentiveToast, setIncentiveToast] = useState<number | null>(null);
+  const knownStatuses = useRef<Map<string, DepositStatus> | null>(null);
 
   /**
    * `silent` dipakai penyegaran berkala: data lama tetap tampil, kegagalan jaringan
@@ -105,7 +116,24 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
       const byDeposit = new Map(
         transactions.map((transaction) => [transaction.depositId, transaction]),
       );
-      setDeposits(rawDeposits.map((deposit) => toDeposit(deposit, byDeposit.get(deposit.id))));
+      const nextDeposits = rawDeposits.map((deposit) =>
+        toDeposit(deposit, byDeposit.get(deposit.id)),
+      );
+      // Notifikasi poin saat status berubah jadi selesai; muat pertama tidak memicu toast.
+      const previousStatuses = knownStatuses.current;
+      knownStatuses.current = new Map(
+        nextDeposits.map((deposit) => [deposit.id, deposit.status]),
+      );
+      const justFinished = previousStatuses
+        ? nextDeposits.find(
+            (deposit) =>
+              deposit.status === "selesai" && previousStatuses.get(deposit.id) !== "selesai",
+          )
+        : undefined;
+      setDeposits(nextDeposits);
+      if (justFinished) {
+        setIncentiveToast(justFinished.finalTotal ?? 0);
+      }
       setSaldo(Number(withdrawals.saldo));
       setWithdrawalData(withdrawals);
       setError(null);
@@ -132,6 +160,12 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     }, 5000);
     return () => clearInterval(timer);
   }, [load]);
+
+  useEffect(() => {
+    if (incentiveToast === null) return;
+    const timer = setTimeout(() => setIncentiveToast(null), 6000);
+    return () => clearTimeout(timer);
+  }, [incentiveToast]);
 
   const categoriesForUnit = useCallback(
     (unitId: string) =>
@@ -222,7 +256,19 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return <NasabahContext.Provider value={value}>{children}</NasabahContext.Provider>;
+  return (
+    <NasabahContext.Provider value={value}>
+      {children}
+      {incentiveToast !== null ? (
+        <div
+          role="status"
+          className="fixed bottom-24 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-heading px-4 py-2.5 text-[13px] font-semibold text-white shadow-lg"
+        >
+          Poin insentif masuk · {formatRupiah(incentiveToast)}
+        </div>
+      ) : null}
+    </NasabahContext.Provider>
+  );
 }
 
 export function usePrototype(): NasabahContextValue {

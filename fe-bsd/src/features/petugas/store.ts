@@ -24,15 +24,15 @@ function setState(patch: Partial<QueueState>) {
   listeners.forEach((listener) => listener());
 }
 
-async function load() {
-  setState({ isLoading: true, error: null });
+async function load(silent = false) {
+  if (!silent) setState({ isLoading: true, error: null });
   try {
     const data = await petugasApi.deposits();
-    setState({ deposits: data.map(toPetugasDeposit) });
+    setState({ deposits: data.map(toPetugasDeposit), error: null });
   } catch (cause) {
-    setState({ error: userMessage(cause) });
+    if (!silent) setState({ error: userMessage(cause) });
   } finally {
-    setState({ isLoading: false });
+    if (!silent) setState({ isLoading: false });
   }
 }
 
@@ -43,6 +43,10 @@ function subscribe(listener: () => void) {
   if (!started) {
     started = true;
     void load();
+    // Pengajuan baru dari nasabah harus muncul tanpa reload; polling 5 detik cukup untuk pilot.
+    setInterval(() => {
+      if (document.visibilityState === "visible") void load(true);
+    }, 5000);
   }
   return () => listeners.delete(listener);
 }

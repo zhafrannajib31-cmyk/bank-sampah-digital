@@ -5,6 +5,7 @@ import { Asset } from "@/components/ui";
 import { CategoryTile } from "@/features/nasabah/category-tile";
 import { formatRupiah, formatWeight } from "@/features/nasabah/format";
 import { OFFICER_NAME } from "@/features/petugas/mock-data";
+import { PetugasNotificationBell } from "@/features/petugas/notification-bell";
 import { usePetugasQueue } from "@/features/petugas/store";
 
 export default function PetugasBerandaPage() {
@@ -45,7 +46,7 @@ export default function PetugasBerandaPage() {
             <p className="font-sans text-[18px] font-medium tracking-[-0.275px] text-white">
               Dashboard
             </p>
-            <Asset src="/nasabah/home-bell-avatar.svg" width={63.6667} height={32} />
+            <PetugasNotificationBell />
           </div>
           <h1 className="mt-1 font-sans text-[22px] leading-[26px] font-semibold text-white">
             Halo, {OFFICER_NAME.split(" ")[0]}
