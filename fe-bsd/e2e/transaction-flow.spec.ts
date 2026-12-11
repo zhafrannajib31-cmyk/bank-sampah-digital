@@ -72,6 +72,7 @@ async function discover(request: APIRequestContext) {
     unitName: unit!.name,
     categoryName: category!.name,
     pricePerKg: Number(resolvePrice(category!.id)!.pricePerKg),
+    accessToken,
   };
 }
 
@@ -85,7 +86,7 @@ async function login(context: BrowserContext, account: Account): Promise<Page> {
 }
 
 test("alur setoran sampai riwayat transaksi selesai", async ({ browser, request }) => {
-  const { unitName, categoryName, pricePerKg } = await discover(request);
+  const { unitName, categoryName, pricePerKg, accessToken } = await discover(request);
   const finalValue = rupiah(Number(actualWeight.replace(",", ".")) * pricePerKg);
   const estimatedValue = rupiah(Number(estimatedWeight) * pricePerKg);
 
@@ -117,6 +118,14 @@ test("alur setoran sampai riwayat transaksi selesai", async ({ browser, request 
   const depositId = nasabah.url().split("/").pop() ?? "";
   expect(depositId).toMatch(/^[0-9a-f-]{36}$/);
 
+  // Token QR = kode cadangan yang tampil di layar nasabah; jalur kamera tidak bisa diuji headless.
+  const detail = await request.get(`${apiURL}/deposits/${depositId}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  expect(detail.ok()).toBeTruthy();
+  const { qrToken } = await detail.json();
+  expect(qrToken).toBeTruthy();
+
   const petugasContext = await browser.newContext();
   const petugas = await login(petugasContext, petugasAccount);
   await expect(petugas).toHaveURL(/\/petugas/);
@@ -136,7 +145,8 @@ test("alur setoran sampai riwayat transaksi selesai", async ({ browser, request 
   await expect(petugas).toHaveURL(/\/hasil$/);
   await petugas.getByRole("link", { name: "Lanjut Scan QR" }).click();
   await expect(petugas).toHaveURL(/\/scan$/);
-  await petugas.getByRole("button", { name: "Pindai QR" }).click();
+  await petugas.getByLabel("Kode cadangan QR").fill(qrToken);
+  await petugas.getByRole("button", { name: "Verifikasi", exact: true }).click();
   await expect(petugas).toHaveURL(/\/konfirmasi$/);
 
   const confirmButton = petugas.getByRole("button", { name: "Konfirmasi Transaksi" });

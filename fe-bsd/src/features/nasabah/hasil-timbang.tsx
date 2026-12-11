@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import qrcode from "qrcode-generator";
+import { useEffect, useMemo, useState } from "react";
 import { Asset } from "@/components/ui";
 import { nasabahApi } from "./api";
 import { depositActualWeight } from "./deposit-ui";
@@ -12,6 +13,37 @@ const QR_SECONDS = 300;
 
 const clock = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+
+/** QR asli berisi token setoran; digambar sebagai satu path supaya tajam di layar HP. */
+function QrCode({ value }: { value: string }) {
+  const { path, count } = useMemo(() => {
+    const code = qrcode(0, "M");
+    code.addData(value);
+    code.make();
+    const size = code.getModuleCount();
+    let modules = "";
+    for (let row = 0; row < size; row += 1) {
+      for (let column = 0; column < size; column += 1) {
+        if (code.isDark(row, column)) modules += `M${column} ${row}h1v1h-1z`;
+      }
+    }
+    return { path: modules, count: size };
+  }, [value]);
+
+  return (
+    <svg
+      viewBox={`0 0 ${count} ${count}`}
+      width={168}
+      height={168}
+      role="img"
+      aria-label="QR verifikasi setoran"
+      shapeRendering="crispEdges"
+      className="bg-white"
+    >
+      <path d={path} fill="#111827" />
+    </svg>
+  );
+}
 
 /** Hasil timbang petugas + QR dinamis untuk dipindai petugas. Nilai di sini sementara, final setelah konfirmasi. */
 export function HasilTimbang({ deposit }: { deposit: Deposit }) {
@@ -107,13 +139,8 @@ export function HasilTimbang({ deposit }: { deposit: Deposit }) {
           </p>
           <div className="pt-[15px] pb-3">
             {left > 0 ? (
-              <div className="relative h-[198px] w-[195px] rounded-[18px] border-[1.5px] border-[#00c943] bg-white">
-                <Asset
-                  src="/nasabah/hasil-qr.svg"
-                  width={168}
-                  height={168}
-                  className="absolute top-[11.5px] left-[11.5px]"
-                />
+              <div className="relative flex h-[198px] w-[195px] items-center justify-center rounded-[18px] border-[1.5px] border-[#00c943] bg-white">
+                <QrCode value={qrToken} />
               </div>
             ) : (
               <div className="flex h-[198px] w-[195px] flex-col items-center justify-center gap-3 rounded-[18px] border-[1.5px] border-dashed border-line-strong bg-canvas px-4">
@@ -141,7 +168,7 @@ export function HasilTimbang({ deposit }: { deposit: Deposit }) {
             )}
           </p>
           <p className="rounded-md bg-canvas px-2.5 py-1 font-mono text-[11px] font-semibold text-heading">
-            Token QR: {qrToken}
+            Kode cadangan: {qrToken}
           </p>
         </section>
 

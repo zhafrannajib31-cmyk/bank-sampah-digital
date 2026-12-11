@@ -2,28 +2,31 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Asset, ErrorState } from "@/components/ui";
 import { depositActualWeight } from "@/features/nasabah/deposit-ui";
 import { formatRupiah, formatWeight } from "@/features/nasabah/format";
 import { StepScreen } from "@/features/nasabah/step-screen";
 import { petugasApi } from "@/features/petugas/api";
 import { usePetugasDeposits } from "@/features/petugas/store";
+import { useQrScanner } from "@/features/petugas/use-qr-scanner";
 import { userMessage } from "@/lib/api";
 
 const QR_SECONDS = 272;
 const clock = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
-/** Scan / verifikasi QR nasabah ke backend sebelum konfirmasi transaksi. */
+/** Scan QR nasabah dengan kamera (jsQR), atau verifikasi kode cadangan bila kamera gagal. */
 export default function ScanQrPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const deposit = usePetugasDeposits().find((candidate) => candidate.id === id);
   const [left, setLeft] = useState(QR_SECONDS);
-  const [scanning, setScanning] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [qrInput, setQrInput] = useState("");
   const [scanError, setScanError] = useState<string | null>(null);
+  const [video, setVideo] = useState<HTMLVideoElement | null>(null);
+  const submittingRef = useRef(false);
   const weighed =
     deposit?.status === "diproses" &&
     deposit.items.every((item) => item.actualWeight !== undefined);
@@ -33,6 +36,23 @@ export default function ScanQrPage() {
     const timer = setTimeout(() => setLeft((value) => value - 1), 1000);
     return () => clearTimeout(timer);
   }, [left]);
+
+  async function verify(token: string) {
+    if (!id || submittingRef.current) return;
+    submittingRef.current = true;
+    setVerifying(true);
+    setScanError(null);
+    try {
+      await petugasApi.verifyQr(id, token);
+      router.push(`/petugas/pengajuan/${id}/konfirmasi`);
+    } catch (cause) {
+      submittingRef.current = false;
+      setVerifying(false);
+      setScanError(userMessage(cause));
+    }
+  }
+
+  const scanner = useQrScanner((value) => void verify(value), video);
 
   if (!deposit || !weighed) {
     return (
@@ -50,18 +70,14 @@ export default function ScanQrPage() {
 
   const total = deposit.items.reduce((sum, item) => sum + (item.finalValue ?? 0), 0);
 
-  async function scan() {
-    if (!deposit) return;
-    const tokenToVerify = qrInput.trim() || deposit.qrToken || deposit.code;
-    setScanning(true);
+  function scan() {
     setScanError(null);
-    try {
-      await petugasApi.verifyQr(deposit.id, tokenToVerify);
-      router.push(`/petugas/pengajuan/${id}/konfirmasi`);
-    } catch (cause) {
-      setScanError(userMessage(cause));
-      setScanning(false);
+    const manual = qrInput.trim();
+    if (manual) {
+      void verify(manual);
+      return;
     }
+    scanner.start();
   }
 
   return (
@@ -124,21 +140,42 @@ export default function ScanQrPage() {
           className="flex flex-col items-center gap-1 rounded-[22px] border border-line bg-white px-4 pt-[21px] pb-[17px] text-center"
         >
           <h2 className="text-[15px] leading-[1.4] font-extrabold text-heading">
-            Arahkan kamera ke QR nasabah
+            {scanner.open ? "Arahkan kamera ke QR nasabah" : "Pindai QR nasabah"}
           </h2>
           <p className="text-[13px] leading-[1.4] text-subtle">
-            Pastikan QR berada di dalam bingkai. QR dipakai untuk memvalidasi transaksi.
+            {scanner.open
+              ? "QR akan terbaca otomatis saat berada di dalam bingkai."
+              : "Kamera membaca QR dari layar nasabah, lalu transaksi langsung diverifikasi."}
           </p>
           <div className="pt-[15px] pb-3">
-            <div className="relative h-[198px] w-[195px] rounded-[18px] border-[1.5px] border-[#00c943] bg-white">
-              <Asset
-                src="/nasabah/hasil-qr.svg"
-                width={168}
-                height={168}
-                className="absolute top-[11.5px] left-[11.5px]"
+            {scanner.open ? (
+              <video
+                ref={setVideo}
+                playsInline
+                muted
+                aria-label="Pratinjau kamera pemindai QR"
+                className="h-[198px] w-[195px] rounded-[18px] border-[1.5px] border-[#00c943] bg-black object-cover"
               />
-            </div>
+            ) : (
+              <div className="relative h-[198px] w-[195px] rounded-[18px] border-[1.5px] border-[#00c943] bg-white">
+                <Asset
+                  src="/nasabah/hasil-qr.svg"
+                  width={168}
+                  height={168}
+                  className="absolute top-[11.5px] left-[11.5px]"
+                />
+              </div>
+            )}
           </div>
+          {scanner.open ? (
+            <button
+              type="button"
+              onClick={scanner.stop}
+              className="mb-1 min-h-11 rounded-full border border-line px-4 text-[12px] font-semibold text-heading focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              Tutup kamera
+            </button>
+          ) : null}
           <p className="flex items-center gap-[6px] text-[12px] text-subtle">
             <Asset src="/nasabah/hasil-clock.svg" width={13} height={13} />
             {left > 0 ? (
@@ -150,17 +187,35 @@ export default function ScanQrPage() {
               <>Kedaluwarsa · minta nasabah memuat ulang QR</>
             )}
           </p>
-          <p className="text-[12px] text-subtle">Pemindaian kamera disimulasikan (verifikasi token via API)</p>
-          <input
-            type="text"
-            value={qrInput}
-            onChange={(event) => {
-              setQrInput(event.target.value);
-              setScanError(null);
-            }}
-            placeholder={`Opsional: masukkan token QR atau ${deposit.code}`}
-            className="mt-2 w-full rounded-[12px] border border-line bg-canvas px-3 py-2 text-center font-mono text-[12px] text-heading"
-          />
+          {scanner.error ? (
+            <p role="alert" className="mt-1 text-[12px] font-semibold text-danger">
+              {scanner.error}
+            </p>
+          ) : null}
+          <p className="mt-2 text-[12px] text-subtle">
+            Kamera bermasalah? Ketik kode cadangan dari layar nasabah.
+          </p>
+          <div className="mt-2 flex w-full gap-2">
+            <input
+              type="text"
+              value={qrInput}
+              onChange={(event) => {
+                setQrInput(event.target.value);
+                setScanError(null);
+              }}
+              aria-label="Kode cadangan QR"
+              placeholder="Mis. BSDQR-1234ABCD5678EF90"
+              className="min-w-0 flex-1 rounded-[12px] border border-line bg-canvas px-3 py-2 text-center font-mono text-[12px] text-heading"
+            />
+            <button
+              type="button"
+              disabled={!qrInput.trim() || verifying}
+              onClick={() => void verify(qrInput.trim())}
+              className="shrink-0 rounded-[12px] bg-green-dark-active px-3 text-[12px] font-semibold text-white focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-50"
+            >
+              Verifikasi
+            </button>
+          </div>
           {scanError ? (
             <p role="alert" className="mt-2 text-[12px] font-semibold text-danger">
               {scanError}
@@ -184,11 +239,11 @@ export default function ScanQrPage() {
       <div className="sticky bottom-0 flex h-[90px] items-center border-t-[0.5px] border-line bg-white px-5 pt-[14px] pb-[23px]">
         <button
           type="button"
-          disabled={scanning || left <= 0}
+          disabled={verifying || left <= 0 || scanner.open}
           onClick={scan}
           className="flex h-[53px] flex-1 items-center justify-center rounded-[28px] bg-primary font-sans text-[14px] font-semibold text-foreground shadow-[0_8px_14px_rgba(0,217,86,0.19)] hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {scanning ? "Memindai…" : "Pindai QR"}
+          {verifying ? "Memverifikasi…" : scanner.open ? "Kamera aktif…" : "Pindai QR"}
         </button>
       </div>
     </div>
