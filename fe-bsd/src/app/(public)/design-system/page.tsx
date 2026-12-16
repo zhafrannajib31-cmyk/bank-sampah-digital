@@ -75,7 +75,7 @@ export default function DesignSystemPage() {
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-6 py-12">
       <header className="flex flex-col gap-2">
         <p className="text-caption font-semibold tracking-wide text-accent uppercase">Internal</p>
-        <h1 className="text-h1 text-foreground">Design System Bank Sampah Digital</h1>
+        <h1 className="text-h1 text-foreground">Design System Eco Trade</h1>
         <p className="text-body-lg text-muted">
           Halaman pratinjau token dan komponen dasar. Bukan bagian dari website publik. Sumber
           token: <code className="text-body-sm">fe-bsd/Design/design-tokens.json</code>.
@@ -114,7 +114,7 @@ export default function DesignSystemPage() {
               key={item.name}
               className="flex flex-col gap-1 p-4 sm:flex-row sm:items-baseline sm:justify-between"
             >
-              <span className={`${item.className} text-foreground`}>Bank Sampah Digital</span>
+              <span className={`${item.className} text-foreground`}>Eco Trade</span>
               <code className="text-body-sm text-muted">text-{item.name}</code>
             </div>
           ))}

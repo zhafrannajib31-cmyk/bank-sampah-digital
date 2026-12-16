@@ -150,7 +150,7 @@ export default function BeratPage() {
         <Asset src="/nasabah/icon-scales-note.svg" width={21} height={25.8966} />
         <p className="text-[12px] leading-[16.5px] font-semibold text-blue-dark">
           Penting: Berat dan nilai akhir akan disesuaikan secara transparan setelah penimbangan
-          fisik oleh petugas Bank Sampah.
+          fisik oleh petugas Eco Trade.
         </p>
       </div>
 

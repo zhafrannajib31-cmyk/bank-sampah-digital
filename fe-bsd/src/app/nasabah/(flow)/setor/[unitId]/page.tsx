@@ -72,7 +72,7 @@ export default function DetailUnitPage() {
                 </span>
               </div>
               <p className="text-[12px] leading-[17px] text-subtle">
-                Bank Sampah Unit
+                Unit Eco Trade
                 {unit.distanceKm !== undefined
                   ? ` · ${formatDistance(unit.distanceKm)} dari kamu`
                   : null}

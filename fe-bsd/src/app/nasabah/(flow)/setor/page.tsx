@@ -123,7 +123,7 @@ export default function PilihUnitPage() {
           <div className="flex h-11 items-center justify-between">
             <div className="flex flex-col gap-[2px]">
               <h1 className="text-[24px] leading-[28px] font-extrabold text-heading">
-                Bank Sampah
+                Eco Trade
               </h1>
               <p className="text-[12px] leading-[16px] text-subtle">
                 Langkah 1 dari 5 · Pilih unit tujuan
@@ -226,7 +226,7 @@ export default function PilihUnitPage() {
       <div className="sticky bottom-0 z-10 border-t border-line bg-surface">
         <div className="mx-auto flex w-full max-w-[1072px] flex-col gap-3 px-5 pt-3 pb-4">
           <p className="text-[12px] leading-[17px] text-black/70">
-            Bank Sampah Unit:{" "}
+            Unit Eco Trade:{" "}
             <span className="font-semibold text-black">{selected?.name ?? "belum dipilih"}</span>
           </p>
           {selected ? (

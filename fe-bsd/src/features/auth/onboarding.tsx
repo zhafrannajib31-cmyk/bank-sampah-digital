@@ -85,7 +85,7 @@ function Splash({ onContinue }: { onContinue: () => void }) {
     <button
       type="button"
       onClick={onContinue}
-      aria-label="Bank Sampah Digital. Ketuk untuk melanjutkan"
+      aria-label="Eco Trade. Ketuk untuk melanjutkan"
       className="flex min-h-dvh w-full items-center justify-center bg-linear-[205deg] from-accent from-11% to-primary to-110%"
     >
       <span className="relative block h-[131px] w-[130px]">

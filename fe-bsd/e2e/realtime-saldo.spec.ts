@@ -21,16 +21,18 @@ test("saldo nasabah bertambah otomatis tanpa reload setelah petugas konfirmasi",
   );
   expect(price, "Harga per unit tidak ditemukan").toBeTruthy();
 
-  const deposit = await (
-    await request.post(`${apiURL}/deposits`, {
-      headers: asNasabah,
-      data: {
-        unitId,
-        depositMethod: "dropoff",
-        items: [{ categoryId: price.categoryId, estimatedWeight: "5" }],
-      },
-    })
-  ).json();
+  const created = await request.post(`${apiURL}/deposits`, {
+    headers: asNasabah,
+    data: {
+      unitId,
+      depositMethod: "dropoff",
+      dryWasteConfirmed: true,
+      wastePhotoUrl: "/uploads/deposits/test.jpg",
+      items: [{ categoryId: price.categoryId, estimatedWeight: "5" }],
+    },
+  });
+  expect(created.ok()).toBeTruthy();
+  const deposit = await created.json();
 
   const page = await (await browser.newContext()).newPage();
   await page.goto("/login");

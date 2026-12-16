@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Controller,
   Post,
   Body,
@@ -8,8 +9,14 @@ import {
   Query,
   UseGuards,
   Req,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { randomUUID } from 'crypto';
+import { mkdirSync, writeFileSync } from 'fs';
+import { extname, join } from 'path';
 import { RoleGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/guards/roles.decorator';
 import { DepositService } from './deposit.service';
@@ -17,6 +24,8 @@ import { CreateDepositDto } from './dto/create-deposit.dto';
 import { UpdateWeightDto } from './dto/update-weight.dto';
 import { ConfirmTransactionDto } from './dto/confirm-transaction.dto';
 import { UpdatePickupTrackingDto, VerifyQrDto } from './dto/pickup-tracking.dto';
+
+type UploadedPhoto = { originalname: string; mimetype: string; size: number; buffer: Buffer };
 
 @ApiTags('deposits')
 @Controller('deposits')
@@ -69,6 +78,49 @@ export class DepositController {
       throw new Error('Petugas ID not found in token');
     }
     return this.depositService.listUnitDeposits(petugasId, status);
+  }
+
+  @Post('upload-photo')
+  @ApiOperation({ summary: 'Unggah foto bukti sampah kering (nasabah)' })
+  @ApiResponse({ status: 201, description: 'URL foto dikembalikan' })
+  @UseGuards(RoleGuard)
+  @Roles('nasabah')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  async uploadPhoto(@UploadedFile() file: UploadedPhoto | undefined) {
+    if (!file?.buffer) {
+      throw new BadRequestException({ code: 'BAD_REQUEST', message: 'Foto sampah wajib diunggah.' });
+    }
+    if (!file.mimetype.startsWith('image/')) {
+      throw new BadRequestException({ code: 'BAD_REQUEST', message: 'File harus berupa gambar (JPG/PNG/WEBP).' });
+    }
+    const ext = (extname(file.originalname || '').toLowerCase() || '.jpg').replace(/[^a-z0-9.]/g, '');
+    const safeExt = ['.jpg', '.jpeg', '.png', '.webp', '.heic'].includes(ext) ? ext : '.jpg';
+    const name = `${Date.now()}-${randomUUID()}${safeExt}`;
+
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const bucket = process.env.SUPABASE_STORAGE_BUCKET;
+    if (supabaseUrl && supabaseKey && bucket) {
+      const objectPath = `deposits/${name}`;
+      const res = await fetch(`${supabaseUrl}/storage/v1/object/${bucket}/${objectPath}`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${supabaseKey}`,
+          'Content-Type': file.mimetype,
+          'x-upsert': 'true',
+        },
+        body: new Uint8Array(file.buffer),
+      });
+      if (!res.ok) {
+        throw new BadRequestException({ code: 'UPLOAD_FAILED', message: 'Gagal mengunggah foto. Coba lagi.' });
+      }
+      return { url: `${supabaseUrl}/storage/v1/object/public/${bucket}/${objectPath}` };
+    }
+
+    const dir = join(process.cwd(), 'uploads', 'deposits');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, name), file.buffer);
+    return { url: `/uploads/deposits/${name}` };
   }
 
   @Get(':id')

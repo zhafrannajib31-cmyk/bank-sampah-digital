@@ -13,6 +13,9 @@ import {
   depositTotals,
   haversineKm,
   lineTotalOf,
+  MAX_PICKUP_RADIUS_KM,
+  MIN_PICKUP_WEIGHT_KG,
+  totalEstimatedWeight,
 } from './deposit-totals';
 
 @Injectable()
@@ -46,6 +49,16 @@ export class DepositService {
       });
     }
 
+    if (depositMethod === 'pickup') {
+      const estimatedTotalKg = totalEstimatedWeight(dto.items);
+      if (estimatedTotalKg.lt(MIN_PICKUP_WEIGHT_KG)) {
+        throw new BadRequestException({
+          code: 'BAD_REQUEST',
+          message: `Layanan Jemput di Lokasi minimal ${MIN_PICKUP_WEIGHT_KG.toFixed()} kg. Total estimasi Anda ${estimatedTotalKg.toFixed(2).replace('.', ',')} kg. Gunakan Antar Sendiri (Drop-Off) atau gabungkan setoran hingga mencapai 5 kg.`,
+        });
+      }
+    }
+
     const distanceKm =
       depositMethod === 'pickup' &&
       unit.latitude !== null &&
@@ -59,6 +72,12 @@ export class DepositService {
             Number(dto.pickupLongitude),
           )
         : null;
+    if (depositMethod === 'pickup' && distanceKm !== null && distanceKm > MAX_PICKUP_RADIUS_KM) {
+      throw new BadRequestException({
+        code: 'BAD_REQUEST',
+        message: `Lokasi penjemputan di luar radius layanan ${MAX_PICKUP_RADIUS_KM} km dari unit (jarak ~${distanceKm.toFixed(1).replace('.', ',')} km). Pilih unit terdekat atau gunakan Antar Sendiri (Drop-Off).`,
+      });
+    }
     const pickupFee = calculatePickupFee(depositMethod, distanceKm);
     const qrToken = this.generateQrToken();
     const qrExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -86,6 +105,8 @@ export class DepositService {
               ? new Date(dto.scheduledPickupAt)
               : null,
           pickupFee,
+          dryWasteConfirmed: dto.dryWasteConfirmed === true,
+          wastePhotoUrl: dto.wastePhotoUrl?.trim() || null,
           qrToken,
           qrExpiresAt,
           notes: dto.notes?.trim() || null,
@@ -1052,6 +1073,8 @@ export class DepositService {
       pickupNotes: deposit.pickupNotes ?? null,
       scheduledPickupAt: deposit.scheduledPickupAt ?? null,
       pickupFee: deposit.pickupFee ? new Decimal(deposit.pickupFee).toFixed(2) : '0.00',
+      dryWasteConfirmed: deposit.dryWasteConfirmed === true,
+      wastePhotoUrl: deposit.wastePhotoUrl ?? null,
       qrToken: deposit.qrToken ?? null,
       qrExpiresAt: deposit.qrExpiresAt ?? null,
       submittedAt: deposit.submittedAt,

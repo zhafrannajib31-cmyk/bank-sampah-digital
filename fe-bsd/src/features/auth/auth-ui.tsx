@@ -28,7 +28,7 @@ export function AuthLogo({ src = "/auth/logo-bsd.svg" }: { src?: string }) {
         src={src}
         width={108}
         height={108.786}
-        alt="Bank Sampah Digital"
+        alt="Eco Trade"
         priority
         unoptimized
         className="absolute top-0 left-0 max-w-none"

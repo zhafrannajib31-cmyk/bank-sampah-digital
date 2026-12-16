@@ -112,7 +112,17 @@ test("alur setoran sampai riwayat transaksi selesai", async ({ browser, request 
   await nasabah.getByRole("button", { name: /Antar Sendiri \(Drop-Off\)/ }).click();
   await nasabah.getByRole("button", { name: "Lanjut Konfirmasi" }).click();
   await expect(nasabah).toHaveURL(/\/ringkasan$/);
-  await nasabah.getByRole("button", { name: "Konfirmasi Setoran" }).click();
+  const konfirmasi = nasabah.getByRole("button", { name: "Konfirmasi Setoran" });
+  await expect(konfirmasi).toBeDisabled();
+  await nasabah.locator('input[type="file"]').setInputFiles({
+    name: "sampah.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from([255, 216, 255, 217]),
+  });
+  await expect(nasabah.getByText("Foto terunggah.")).toBeVisible();
+  await nasabah.getByRole("checkbox", { name: /Saya konfirmasi sampah sudah dipilah/ }).check();
+  await expect(konfirmasi).toBeEnabled();
+  await konfirmasi.click();
   await expect(nasabah).toHaveURL(/\/nasabah\/setoran\/[^/]+$/);
 
   const depositId = nasabah.url().split("/").pop() ?? "";

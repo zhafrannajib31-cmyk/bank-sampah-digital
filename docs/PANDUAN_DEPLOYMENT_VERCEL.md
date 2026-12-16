@@ -1,80 +1,82 @@
-# Deploy: FE di Vercel, BE + PostgreSQL di Railway
+﻿# Deploy: FE di Vercel, BE + PostgreSQL di Railway/Render
 
-**Status:** konfigurasi repo siap; belum diverifikasi karena butuh akun Vercel/Railway. BSD-88 baru dicentang setelah langkah 1–4 berhasil dan hasilnya dicatat.
+**Target:** siap untuk testing calon customer (besok). FE di Vercel, BE di Railway/Render, DB PostgreSQL terkelola (Neon/Supabase/Railway).
 
 ## Arsitektur
 
 ```
-HP/browser → FE (Vercel, Next.js) --/api/*--> BE (Railway, NestJS) → PostgreSQL (Railway)
+HP/browser -> FE (Vercel, Next.js) --/api/*--> BE (Railway/Render, NestJS) -> PostgreSQL
+                                          \-> /uploads/* (atau Supabase Storage untuk foto)
 ```
 
-FE memanggil API lewat origin sendiri (`NEXT_PUBLIC_API_URL=/api`), lalu Next.js meneruskan ke BE
-(`API_PROXY_URL`). Satu domain publik untuk pengguna, tanpa CORS di browser.
+FE memanggil API lewat origin sendiri (`NEXT_PUBLIC_API_URL=/api`), lalu Next.js meneruskan ke BE (`API_PROXY_URL`).
+BE NestJS **tidak** dijalankan di Vercel (butuh proses persisten + PostgreSQL).
 
-BE NestJS **tidak** dijalankan di Vercel: aplikasi memakai `app.listen` + koneksi PostgreSQL persisten,
-sedangkan Vercel menjalankan function per request (cold start, batas durasi).
+## 1. PostgreSQL
 
-## 1. PostgreSQL (Railway)
+1. Buat database PostgreSQL (Neon/Supabase/Railway).
+2. Catat `DATABASE_URL`.
+3. Migrasi butuh extension `btree_gist` (image PostgreSQL standar sudah ada).
 
-1. Railway → **New Project** → **Database** → **PostgreSQL**.
-2. Catat `DATABASE_URL`. Untuk BE di Railway, pakai host internal (`postgres.railway.internal`).
-3. Migrasi butuh extension `btree_gist`; image PostgreSQL standar sudah menyediakannya.
+## 2. Storage foto (wajib untuk deploy publik)
 
-## 2. BE (Railway)
+Upload foto sampah dipakai di PRD (FR-08). Folder lokal `uploads/` **tidak aman** untuk hosting ephemeral.
 
-1. **New Service** → **Deploy from GitHub repo**, Root Directory `be-bsd`.
+1. Buat project Supabase -> Storage -> bucket **public** bernama `deposit-photos`.
+2. Isi env BE: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET=deposit-photos`.
+3. Jika env ini kosong, BE fallback ke folder lokal `uploads/` (hanya untuk dev/server persisten).
+
+## 3. BE (Railway/Render)
+
+1. Deploy dari repo, Root Directory `be-bsd`.
 2. Build Command: `npm ci && npx prisma generate && npm run build`
-   (`generated/prisma` diabaikan Git, jadi `prisma generate` wajib jalan sebelum build).
-3. Start Command: `node dist/main`
-4. Pre-deploy Command: `npx prisma migrate deploy`
-5. Healthcheck Path: `/health`
-6. Variables:
+3. Start/Pre-deploy: jalankan `npx prisma migrate deploy` lalu `npm run start:prod` (atau Pre-deploy Command terpisah).
+4. Healthcheck: `/health`
+5. Variables:
 
 | Variabel | Nilai |
 | --- | --- |
 | `DATABASE_URL` | dari langkah 1 |
-| `JWT_SECRET` | acak ≥32 karakter, jangan pakai nilai contoh |
-| `CORS_ORIGINS` | `https://<fe-vercel>` (boleh lebih dari satu, pisah koma) |
+| `JWT_SECRET` | acak >=32 karakter |
+| `CORS_ORIGINS` | `https://<fe-vercel>` |
 | `FRONTEND_URL` | `https://<fe-vercel>` |
 | `NODE_ENV` | `production` |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | opsional (BSD-119) |
+| `SUPABASE_URL` | URL project Supabase (opsional tapi disarankan) |
+| `SUPABASE_SERVICE_ROLE_KEY` | service role key Supabase |
+| `SUPABASE_STORAGE_BUCKET` | `deposit-photos` |
+| `GOOGLE_CLIENT_ID/SECRET/REDIRECT_URI` | opsional |
 
-Catat URL publik BE, mis. `https://bsd-api-production.up.railway.app`.
+Catat URL publik BE, mis. `https://bsd-api.up.railway.app`.
 
-Data awal (opsional, data simulasi): jalankan `npx ts-node prisma/seed.ts` sekali dari lokal dengan
-`DATABASE_URL` mengarah ke database Railway.
+Data awal simulasi (opsional, sekali): jalankan `npx ts-node prisma/seed.ts` dari lokal dengan `DATABASE_URL` mengarah ke DB produksi.
 
-## 3. FE (Vercel)
+## 4. FE (Vercel)
 
-1. **Add New Project** → import repo ini.
-2. **Root Directory**: `fe-bsd` (repo ini monorepo; preset Next.js terdeteksi otomatis).
-3. Environment Variables (Production):
+1. Import repo, Root Directory `fe-bsd`.
+2. Environment Variables (Production):
 
 | Variabel | Nilai |
 | --- | --- |
 | `NEXT_PUBLIC_API_URL` | `/api` |
-| `API_PROXY_URL` | `https://bsd-api-production.up.railway.app` |
+| `API_PROXY_URL` | `https://<url-be-publik>` |
 
-`NEXT_PUBLIC_API_URL` tertanam saat build — ubah nilainya berarti **redeploy**, bukan sekadar restart.
+`NEXT_PUBLIC_API_URL` tertanam saat build: ubah nilai = redeploy.
 
-## 4. Verifikasi
+## 5. Verifikasi
 
 ```powershell
-Invoke-RestMethod https://<fe-vercel>/api/health          # {"status":"ok"}
-Invoke-WebRequest https://<fe-vercel>/login               # 200
+Invoke-RestMethod https://<fe-vercel>/api/health
+Invoke-WebRequest https://<fe-vercel>/login
 ```
 
-Lalu login `nasabah@contoh.test` / `Simulasi123!` → harus masuk ke `/nasabah`. Catat outputnya di
-`docs/CATATAN PENGERJAAN` sebelum mencentang BSD-88.
+Lalu login `nasabah@contoh.test` / `Simulasi123!` -> harus masuk `/nasabah`.
+Uji alur setor: upload foto + checklist + konfirmasi.
 
-Kalau memakai login Google: daftarkan `https://<be-railway>/auth/google/callback` (domain **BE**) sebagai
-Authorized redirect URI, dan isi `FRONTEND_URL` dengan domain Vercel.
+Sebelum testing customer: pastikan migrasi sudah terpasang (`prisma migrate deploy`) dan bucket Supabase public.
 
 ## Catatan
 
-- **Preview deployment** Vercel punya domain sendiri. Request API tetap jalan (lewat rewrite), tetapi login
-  Google pada preview akan kembali ke `FRONTEND_URL` (domain produksi). Untuk menguji OAuth di preview,
-  isi `FRONTEND_URL`/`CORS_ORIGINS` dengan domain preview tersebut.
-- Akun Vercel **Hobby** hanya untuk penggunaan non-komersial; untuk pilot komersial pakai Pro.
-- Home server tetap bisa dipakai sebagai alternatif: lihat `docs/PANDUAN_DEPLOYMENT_HOME_SERVER.md`.
-- Belum termasuk: backup terjadwal (BSD-89), auto-start/healthcheck berkelanjutan, dan data non-simulasi.
+- Login Google: daftarkan `https://<be>/auth/google/callback` sebagai Authorized redirect URI, isi `FRONTEND_URL` domain Vercel.
+- Preview deployment Vercel butuh `FRONTEND_URL`/`CORS_ORIGINS` sesuai domain preview untuk OAuth.
+- Akun Vercel Hobby non-komersial; pilot komersial pakai Pro.
+- Home server alternatif: `docs/PANDUAN_DEPLOYMENT_HOME_SERVER.md`.

@@ -262,6 +262,8 @@ model Deposit {
   pickupNotes        String?       @map("pickup_notes") @db.Text
   scheduledPickupAt  DateTime?     @map("scheduled_pickup_at") @db.Timestamptz(6)
   pickupFee          Decimal       @default(0) @map("pickup_fee") @db.Decimal(12, 2)
+  dryWasteConfirmed  Boolean       @default(false) @map("dry_waste_confirmed")
+  wastePhotoUrl      String?       @map("waste_photo_url") @db.Text
   qrToken            String?       @unique @map("qr_token") @db.VarChar(100)
   qrExpiresAt        DateTime?     @map("qr_expires_at") @db.Timestamptz(6)
   submittedAt        DateTime      @default(now()) @map("submitted_at") @db.Timestamptz(6)

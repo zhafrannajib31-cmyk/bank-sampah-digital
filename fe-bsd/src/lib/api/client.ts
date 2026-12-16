@@ -58,7 +58,8 @@ function refreshAccessToken(): Promise<string | null> {
 async function send(path: string, options: RequestOptions, token: string | null): Promise<Response> {
   const { method = "GET", body, idempotencyKey, signal } = options;
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
@@ -66,7 +67,7 @@ async function send(path: string, options: RequestOptions, token: string | null)
     return await fetch(`${API_BASE_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
       credentials: "include",
       signal,
     });

@@ -43,6 +43,10 @@ export interface DepositDraft {
   pickupNotes?: string;
   scheduledPickupAt?: string;
   notes?: string;
+  /** Konfirmasi sampah anorganik kering (wajib sebelum kirim, PRD FR-08). */
+  dryWasteConfirmed?: boolean;
+  /** URL foto bukti sampah (opsional; upload menyusul). */
+  wastePhotoUrl?: string;
 }
 
 export interface DepositItem {

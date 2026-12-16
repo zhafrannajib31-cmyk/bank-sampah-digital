@@ -70,6 +70,8 @@ export interface ApiDeposit {
   pickupNotes?: string | null;
   scheduledPickupAt?: string | null;
   pickupFee?: string;
+  dryWasteConfirmed?: boolean;
+  wastePhotoUrl?: string | null;
   courierName?: string | null;
   courierPhone?: string | null;
   qrToken?: string | null;
@@ -197,7 +199,7 @@ export function toDeposit(deposit: ApiDeposit, transaction?: ApiTransaction): De
     id: deposit.id,
     code: deposit.code,
     unitId: deposit.unitId,
-    unitName: deposit.unitName ?? "Bank Sampah",
+    unitName: deposit.unitName ?? "Eco Trade",
     unitAddress: deposit.unitAddress ?? "",
     status: deposit.status,
     method: deposit.depositMethod === "pickup" ? "pickup" : "antar",
@@ -249,7 +251,14 @@ export function resolvePrice(
   );
 }
 
+async function uploadDepositPhoto(file: File): Promise<{ url: string }> {
+  const body = new FormData();
+  body.append("file", file);
+  return request<{ url: string }>("/deposits/upload-photo", { method: "POST", body });
+}
+
 export const nasabahApi = {
+  uploadDepositPhoto,
   units: (query: UnitQuery = {}, signal?: AbortSignal) => {
     const params = new URLSearchParams();
     const search = query.search?.trim();
@@ -291,6 +300,8 @@ export const nasabahApi = {
         pickupNotes: draft.depositMethod === "pickup" ? draft.pickupNotes : undefined,
         scheduledPickupAt: draft.depositMethod === "pickup" ? draft.scheduledPickupAt : undefined,
         notes: draft.notes,
+        dryWasteConfirmed: draft.dryWasteConfirmed === true,
+        wastePhotoUrl: draft.wastePhotoUrl?.trim() || undefined,
         items: draft.items.map((item) => ({
           categoryId: item.categoryId,
           estimatedWeight: String(item.estimatedWeight),

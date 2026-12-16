@@ -15,11 +15,14 @@ import {
 import { CategoryTile } from "@/features/nasabah/category-tile";
 import { clearDraft, isDraftComplete, useDraft } from "@/features/nasabah/draft";
 import { formatRupiah, formatWeight } from "@/features/nasabah/format";
+import { nasabahApi } from "@/features/nasabah/api";
 import { calculateEstimate } from "@/features/nasabah/prototype-api";
 import { usePrototype } from "@/features/nasabah/prototype-store";
 import { StepNext, StepScreen } from "@/features/nasabah/step-screen";
 import { newIdempotencyKey, userMessage } from "@/lib/api";
 import { OFFLINE_MESSAGE } from "@/lib/use-online";
+
+const MIN_PICKUP_WEIGHT_KG = 5;
 
 export default function RingkasanSetoranPage() {
   const router = useRouter();
@@ -28,7 +31,10 @@ export default function RingkasanSetoranPage() {
   // Satu kunci per kunjungan layar ini; dipakai ulang saat "Coba lagi" agar tidak ganda.
   const [idempotencyKey] = useState(newIdempotencyKey);
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dryWasteConfirmed, setDryWasteConfirmed] = useState(draft?.dryWasteConfirmed === true);
+  const [wastePhotoUrl, setWastePhotoUrl] = useState(draft?.wastePhotoUrl ?? "");
 
   const unit = draft ? units.find((candidate) => candidate.id === draft.unitId) : undefined;
   // Simulasi sisi server (prototype); di aplikasi nyata nilai datang dari respons API.
@@ -41,16 +47,51 @@ export default function RingkasanSetoranPage() {
   );
   const backHref = draft ? `/nasabah/setor/${draft.unitId}/metode` : "/nasabah/setor";
 
+  async function handlePhotoChange(file: File | null) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError("Pilih file gambar (JPG/PNG/WEBP).");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Ukuran foto maksimal 5 MB.");
+      return;
+    }
+    setUploadingPhoto(true);
+    setError(null);
+    try {
+      const res = await nasabahApi.uploadDepositPhoto(file);
+      setWastePhotoUrl(res.url);
+    } catch (cause) {
+      setError(userMessage(cause));
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
+
   async function handleSubmit() {
     if (!draft) return;
     if (!navigator.onLine) {
       setError(OFFLINE_MESSAGE);
       return;
     }
+    if (!dryWasteConfirmed) {
+      setError("Centang konfirmasi sampah kering sebelum mengirim pengajuan.");
+      return;
+    }
+    if (!wastePhotoUrl) {
+      setError("Unggah foto bukti sampah kering sebelum mengirim pengajuan.");
+      return;
+    }
+    const totalWeight = draft.items.reduce((sum, item) => sum + item.estimatedWeight, 0);
+    if ((draft.depositMethod ?? "dropoff") === "pickup" && totalWeight < MIN_PICKUP_WEIGHT_KG) {
+      setError(`Jemput di Lokasi minimal ${MIN_PICKUP_WEIGHT_KG} kg (total estimasi Anda ${formatWeight(totalWeight)}). Pilih Antar Sendiri atau tambah berat.`);
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
-      const deposit = await submitDeposit(draft, idempotencyKey);
+      const deposit = await submitDeposit({ ...draft, dryWasteConfirmed: true, wastePhotoUrl }, idempotencyKey);
       clearDraft();
       router.push(`/nasabah/setoran/${deposit.id}`);
     } catch (cause) {
@@ -93,6 +134,7 @@ export default function RingkasanSetoranPage() {
   const isPickup = draft.depositMethod === "pickup";
   const estimatedPickupFee = isPickup ? 7500 : 0;
   const estimatedNet = Math.max(0, estimate.total - estimatedPickupFee);
+  const pickupUnderMin = isPickup && totalWeight < MIN_PICKUP_WEIGHT_KG;
 
   return (
     <StepScreen>
@@ -216,6 +258,47 @@ export default function RingkasanSetoranPage() {
         </div>
       </section>
 
+      {pickupUnderMin ? (
+        <p role="alert" className="rounded-[12px] border border-danger/30 bg-danger/5 px-3 py-2 text-[12px] font-semibold text-danger">
+          Jemput di Lokasi minimal {MIN_PICKUP_WEIGHT_KG} kg (total estimasi {formatWeight(totalWeight)}). Kembali dan pilih Antar Sendiri, atau tambah berat sampai 5 kg.
+        </p>
+      ) : null}
+
+      <div className="flex flex-col gap-2 rounded-[16px] border border-line bg-white p-3">
+        <p className="text-[12px] leading-[17px] font-semibold text-heading">Foto bukti sampah kering (wajib)</p>
+        <p className="text-[12px] leading-[17px] text-black/60">Unggah foto sampah yang sudah dipilah kering sebelum kirim.</p>
+        {wastePhotoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- URL upload lokal/BE, bukan aset static Next.
+          <img src={wastePhotoUrl} alt="Bukti sampah" className="h-32 w-full rounded-[10px] object-cover" />
+        ) : null}
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          disabled={uploadingPhoto || submitting}
+          onChange={(e) => void handlePhotoChange(e.target.files?.[0] ?? null)}
+          className="text-[12px]"
+        />
+        {uploadingPhoto ? <p className="text-[12px] text-black/60">Mengunggah foto...</p> : null}
+        {wastePhotoUrl ? <p className="text-[12px] font-medium text-green-dark-active">Foto terunggah.</p> : null}
+      </div>
+
+      <label className="flex items-start gap-3 rounded-[16px] border border-line bg-white p-3 text-[12px] leading-[17px] text-heading">
+        <input
+          type="checkbox"
+          checked={dryWasteConfirmed}
+          onChange={(e) => {
+            setDryWasteConfirmed(e.target.checked);
+            if (e.target.checked) setError(null);
+          }}
+          className="mt-0.5 size-4 accent-primary"
+        />
+        <span>
+          <span className="font-semibold">Saya konfirmasi sampah sudah dipilah: kering, bersih, dan bebas limbah basah/sisa makanan.</span>
+          <span className="block text-black/60">Wajib sebelum kirim (PRD). Petugas berhak menolak jika sampah basah/kotor.</span>
+        </span>
+      </label>
+
       {error ? (
         <ErrorState
           title="Pengajuan gagal dikirim"
@@ -225,8 +308,12 @@ export default function RingkasanSetoranPage() {
       ) : null}
 
       <StepActions>
-        <StepNext arrow={false} disabled={submitting} onClick={() => void handleSubmit()}>
-          {submitting ? "Mengirim pengajuan…" : "Konfirmasi Setoran"}
+        <StepNext
+          arrow={false}
+          disabled={submitting || uploadingPhoto || !dryWasteConfirmed || !wastePhotoUrl || pickupUnderMin}
+          onClick={() => void handleSubmit()}
+        >
+          {submitting ? "Mengirim pengajuan..." : "Konfirmasi Setoran"}
         </StepNext>
       </StepActions>
     </StepScreen>

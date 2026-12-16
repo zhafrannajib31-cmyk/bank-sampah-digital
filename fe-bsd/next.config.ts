@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
         source: "/api/:path*",
         destination: `${process.env.API_PROXY_URL ?? "http://localhost:3001"}/:path*`,
       },
+      {
+        source: "/uploads/:path*",
+        destination: `${process.env.API_PROXY_URL ?? "http://localhost:3001"}/uploads/:path*`,
+      },
     ];
   },
   // Gambar statis di public/ tidak ber-hash: cache 1 hari + revalidate di latar (shortcut: ganti nama berkas

@@ -174,7 +174,7 @@ export function RegisterForm() {
               className="mt-px size-5 shrink-0 accent-green-dark"
             />
             <span>
-              Saya menyetujui Syarat &amp; Ketentuan serta Kebijakan Privasi Bank Sampah Digital.
+              Saya menyetujui Syarat &amp; Ketentuan serta Kebijakan Privasi Eco Trade.
             </span>
           </label>
           {errors.acceptedTerms ? (

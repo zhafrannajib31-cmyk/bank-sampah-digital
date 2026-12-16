@@ -186,7 +186,7 @@ export default function MetodePage() {
               </Badge>
             </div>
             <p className="pl-8 text-[12px] leading-[17px] text-black/70">
-              Kurir menjemput langsung ke kosan/rumah dengan live tracking status &amp; verifikasi QR.
+              Kurir menjemput langsung ke kosan/rumah (min. 5 kg, radius &lt;= 3 km dari unit) dengan live tracking status &amp; verifikasi QR.
             </p>
             <div className="flex flex-wrap gap-3 pl-8">
               <Feature
@@ -229,7 +229,7 @@ export default function MetodePage() {
               </Badge>
             </div>
             <p className="pl-8 text-[12px] leading-[17px] text-black/70">
-              Bawa dan setorkan sampah langsung ke {unit?.name ?? "Unit Bank Sampah"} terdekat.
+              Bawa dan setorkan sampah langsung ke {unit?.name ?? "unit Eco Trade"} terdekat.
             </p>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-1 pl-8">
               <Feature

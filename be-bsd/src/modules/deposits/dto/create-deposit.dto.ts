@@ -8,6 +8,8 @@ import {
   IsIn,
   IsDateString,
   MaxLength,
+  IsBoolean,
+  Equals,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -65,6 +67,14 @@ export class CreateDepositDto {
   @IsString()
   @MaxLength(500, { message: 'Catatan maksimal 500 karakter' })
   notes?: string;
+
+  @IsBoolean({ message: 'Konfirmasi sampah kering wajib diisi (true/false)' })
+  @Equals(true, { message: 'Konfirmasi bahwa sampah sudah dipilah kering (bebas limbah basah/sisa makanan) wajib dicentang.' })
+  dryWasteConfirmed: boolean;
+
+  @IsString({ message: 'Foto bukti sampah wajib diunggah.' })
+  @MaxLength(500, { message: 'URL foto sampah maksimal 500 karakter' })
+  wastePhotoUrl: string;
 
   @IsArray()
   @ValidateNested({ each: true })

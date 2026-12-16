@@ -52,7 +52,7 @@ registerMockRoutes({
       throw new ApiError(
         403,
         "ACCOUNT_DISABLED",
-        "Akun Anda dinonaktifkan. Hubungi admin Bank Sampah.",
+        "Akun Anda dinonaktifkan. Hubungi admin Eco Trade.",
       );
     }
     return startSession({ name: account.email.split("@")[0], email: account.email, role: account.role });

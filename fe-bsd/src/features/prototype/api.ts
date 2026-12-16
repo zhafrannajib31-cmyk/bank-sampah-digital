@@ -88,7 +88,7 @@ export function buildDeposit({
   const unit = units.find((candidate) => candidate.id === draft.unitId);
 
   if (!unit) {
-    throw new Error("Unit Bank Sampah tidak ditemukan.");
+    throw new Error("Unit Eco Trade tidak ditemukan.");
   }
 
   const estimate = calculateEstimate(draft, categories);

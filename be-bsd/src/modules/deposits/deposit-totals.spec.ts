@@ -4,6 +4,9 @@ import {
   depositTotals,
   haversineKm,
   lineTotalOf,
+  MAX_PICKUP_RADIUS_KM,
+  MIN_PICKUP_WEIGHT_KG,
+  totalEstimatedWeight,
 } from './deposit-totals';
 import { Decimal } from '@prisma/client-runtime-utils';
 
@@ -42,6 +45,15 @@ describe('depositTotals', () => {
   it('calculates net value after pickup fee without going negative', () => {
     expect(calculateNetValue(new Decimal('15000.00'), new Decimal('7500.00')).toFixed(2)).toBe('7500.00');
     expect(calculateNetValue(new Decimal('3000.00'), new Decimal('7500.00')).toFixed(2)).toBe('0.00');
+  });
+
+  it('validates PRD pickup rules: min 5 kg and radius <= 3 km', () => {
+    expect(MIN_PICKUP_WEIGHT_KG.toFixed()).toBe('5');
+    expect(MAX_PICKUP_RADIUS_KM).toBe(3);
+    expect(totalEstimatedWeight([{ estimatedWeight: '2' }, { estimatedWeight: '3' }]).toFixed(2)).toBe('5.00');
+    expect(totalEstimatedWeight([{ estimatedWeight: '2.5' }, { estimatedWeight: '2.4' }]).lt(MIN_PICKUP_WEIGHT_KG)).toBe(true);
+    const km = haversineKm(-6.89812, 107.64352, -6.8954, 107.6389);
+    expect(km).toBeLessThanOrEqual(MAX_PICKUP_RADIUS_KM);
   });
 
   it('calculates haversine distance near Cikutra', () => {

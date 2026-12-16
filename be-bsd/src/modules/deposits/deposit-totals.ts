@@ -5,6 +5,8 @@ export type WeighedItem = { actualWeight: unknown; unitPriceSnapshot: unknown };
 export const PICKUP_FEE_MIN = new Decimal('5000.00');
 export const PICKUP_FEE_DEFAULT = new Decimal('7500.00');
 export const PICKUP_FEE_MAX = new Decimal('10000.00');
+export const MIN_PICKUP_WEIGHT_KG = new Decimal('5');
+export const MAX_PICKUP_RADIUS_KM = 3;
 
 /** Nilai per item = berat aktual x snapshot harga, dihitung Decimal (FR-12). */
 export function lineTotalOf(item: WeighedItem): Decimal {
@@ -57,4 +59,12 @@ export function calculatePickupFee(
 export function calculateNetValue(totalValue: Decimal, pickupFee: Decimal): Decimal {
   const net = totalValue.minus(pickupFee);
   return net.isNegative() ? new Decimal('0.00') : net;
+}
+
+/** Total estimasi berat dari item pengajuan (kg). */
+export function totalEstimatedWeight(items: { estimatedWeight: unknown }[]): Decimal {
+  return items.reduce(
+    (sum, item) => sum.plus(new Decimal(item.estimatedWeight?.toString() ?? '0')),
+    new Decimal(0),
+  );
 }

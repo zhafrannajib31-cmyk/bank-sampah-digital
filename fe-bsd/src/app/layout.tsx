@@ -28,13 +28,13 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "Bank Sampah Digital",
-    template: "%s | Bank Sampah Digital",
+    default: "Eco Trade",
+    template: "%s | Eco Trade",
   },
   description:
-    "Platform digital untuk mengajukan setoran sampah, menimbang, dan memantau transaksi Bank Sampah.",
+    "Eco Trade — platform setor sampah anorganik: jemput on-demand atau antar sendiri, timbang transparan, saldo bisa dicairkan.",
   icons: { apple: "/icons/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "BSD", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Eco Trade", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { themeColor: "#00c65c" };
