@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -147,10 +147,10 @@ export function LoginForm() {
 
         <div className="mx-auto mt-[13px] flex w-full max-w-[300px] flex-col gap-[15px]">
           <button type="submit" disabled={isLoading} className={primaryPillClass}>
-            {isLoading ? "Memproses…" : "Masuk"}
+            {isLoading ? "Memprosesâ€¦" : "Masuk"}
           </button>
           <OrDivider />
-          <GoogleButton label="Masuk dengan Google" href={googleLoginUrl(next)} />
+          <GoogleButton label="Masuk dengan Google" onClick={async () => { const url = await googleLoginUrl(next); if (url) window.location.href = url; }} />
         </div>
       </form>
 
@@ -172,3 +172,5 @@ export function LoginForm() {
     </>
   );
 }
+
+

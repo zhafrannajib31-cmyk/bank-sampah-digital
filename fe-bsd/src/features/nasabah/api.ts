@@ -1,4 +1,6 @@
-import { request } from "@/lib/api";
+﻿import { request } from "@/lib/api";
+import { getSupabase, isSupabaseEnabled } from "@/lib/supabase/client";
+import { sbRpc } from "@/lib/supabase/api";
 import type {
   BankUnit,
   Deposit,
@@ -160,10 +162,10 @@ export interface WithdrawalInput {
 
 const num = (value: string | null): number | null => (value === null ? null : Number(value));
 
-/** Jam operasional pertama sebagai ringkasan kartu: "08.00 – 15.00". */
+/** Jam operasional pertama sebagai ringkasan kartu: "08.00 â€“ 15.00". */
 function shortHours(hours: Record<string, string> | null): string {
   const first = hours ? Object.values(hours)[0] : undefined;
-  return first ? first.replace(/:/g, ".").replace("-", " – ").replace(/\s+/g, " ").trim() : "Jam menyusul";
+  return first ? first.replace(/:/g, ".").replace("-", " â€“ ").replace(/\s+/g, " ").trim() : "Jam menyusul";
 }
 
 export function toUnit(unit: ApiUnit, categoryIds: string[]): BankUnit {
@@ -174,7 +176,7 @@ export function toUnit(unit: ApiUnit, categoryIds: string[]): BankUnit {
     hours: unit.operatingHours
       ? Object.entries(unit.operatingHours)
           .map(([day, range]) => `${day} ${range}`)
-          .join(" · ")
+          .join(" Â· ")
       : "Belum diisi",
     shortHours: shortHours(unit.operatingHours),
     phone: unit.contactPhone ?? "-",
@@ -252,6 +254,15 @@ export function resolvePrice(
 }
 
 async function uploadDepositPhoto(file: File): Promise<{ url: string }> {
+  if (isSupabaseEnabled) {
+    const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+    const path = `deposits/${crypto.randomUUID()}.${ext}`;
+    const sb = getSupabase();
+    const { error } = await sb.storage.from("deposit-photos").upload(path, file, { upsert: true, contentType: file.type });
+    if (error) throw new Error(error.message);
+    const { data } = sb.storage.from("deposit-photos").getPublicUrl(path);
+    return { url: data.publicUrl };
+  }
   const body = new FormData();
   body.append("file", file);
   return request<{ url: string }>("/deposits/upload-photo", { method: "POST", body });
@@ -259,7 +270,16 @@ async function uploadDepositPhoto(file: File): Promise<{ url: string }> {
 
 export const nasabahApi = {
   uploadDepositPhoto,
-  units: (query: UnitQuery = {}, signal?: AbortSignal) => {
+  units: async (query: UnitQuery = {}, signal?: AbortSignal) => {
+    if (isSupabaseEnabled) {
+      let q = getSupabase().from("bank_sampah_units").select("id,name,address,operating_hours,contact_phone,service_status,publication_status");
+      if (query.search?.trim()) q = q.ilike("name", `%${query.search.trim()}%`);
+      if (query.publicationStatus) q = q.eq("publication_status", query.publicationStatus);
+      if (query.serviceStatus) q = q.eq("service_status", query.serviceStatus);
+      const { data, error } = await q;
+      if (error) throw new Error(error.message);
+      return (data ?? []) as unknown as ApiUnit[];
+    }
     const params = new URLSearchParams();
     const search = query.search?.trim();
     if (search) params.set("search", search);
@@ -268,27 +288,70 @@ export const nasabahApi = {
     const suffix = params.toString();
     return request<ApiUnit[]>(`/units${suffix ? `?${suffix}` : ""}`, { signal });
   },
-  categories: () => request<ApiCategory[]>("/waste-categories"),
-  prices: () => request<ApiPrice[]>("/waste-prices"),
+  categories: async () => {
+    if (isSupabaseEnabled) {
+      const { data, error } = await getSupabase().from("waste_categories").select("id,name,description,status");
+      if (error) throw new Error(error.message);
+      return (data ?? []) as ApiCategory[];
+    }
+    return request<ApiCategory[]>("/waste-categories");
+  },
+  prices: async () => {
+    if (isSupabaseEnabled) {
+      const { data, error } = await getSupabase().from("waste_prices").select("unit_id,category_id,price_per_kg,effective_from,effective_to,status");
+      if (error) throw new Error(error.message);
+      return ((data ?? []) as any[]).map((p) => ({ unitId: p.unit_id, categoryId: p.category_id, pricePerKg: String(p.price_per_kg), effectiveFrom: p.effective_from, effectiveTo: p.effective_to, status: p.status })) as ApiPrice[];
+    }
+    return request<ApiPrice[]>("/waste-prices");
+  },
   deposits: () => request<ApiDeposit[]>("/deposits"),
   transactions: () => request<ApiTransaction[]>("/transactions"),
   withdrawals: () => request<ApiWithdrawalSummary>("/withdrawals"),
   /** idempotencyKey dikirim di body (kontrak DTO) dan header (client API). */
-  createWithdrawal: (input: WithdrawalInput) =>
-    request<ApiWithdrawal & { saldo: string }>("/withdrawals", {
+  createWithdrawal: async (input: WithdrawalInput) => {
+    if (isSupabaseEnabled) {
+      return sbRpc<ApiWithdrawal & { saldo: string }>("create_withdrawal", {
+        p_amount: input.amount,
+        p_channel: input.channel,
+        p_account_number: input.accountNumber,
+        p_account_name: input.accountName,
+        p_idempotency_key: input.idempotencyKey,
+      });
+    }
+    return request<ApiWithdrawal & { saldo: string }>("/withdrawals", {
       method: "POST",
       body: input,
       idempotencyKey: input.idempotencyKey,
-    }),
-  claimWelcomeBonus: () =>
-    request<ApiWithdrawalSummary>("/withdrawals/promo/welcome", { method: "POST" }),
-  claimReferral: (referralCode: string) =>
-    request<ApiWithdrawalSummary>("/withdrawals/promo/referral", {
-      method: "POST",
-      body: { referralCode },
-    }),
-  createDeposit: (draft: DepositDraft, idempotencyKey?: string) =>
-    request<ApiDeposit>("/deposits", {
+    });
+  },
+  claimWelcomeBonus: async () => {
+    if (isSupabaseEnabled) return sbRpc<ApiWithdrawalSummary>("claim_welcome_bonus", { p_idempotency_key: crypto.randomUUID() });
+    return request<ApiWithdrawalSummary>("/withdrawals/promo/welcome", { method: "POST" });
+  },
+  claimReferral: async (referralCode: string) => {
+    if (isSupabaseEnabled) return sbRpc<ApiWithdrawalSummary>("claim_referral_bonus", { p_referral_code: referralCode, p_idempotency_key: crypto.randomUUID() });
+    return request<ApiWithdrawalSummary>("/withdrawals/promo/referral", { method: "POST", body: { referralCode } });
+  },
+  createDeposit: async (draft: DepositDraft, idempotencyKey?: string) => {
+    if (isSupabaseEnabled) {
+      return sbRpc<ApiDeposit>("create_deposit", {
+        payload: {
+          unitId: draft.unitId,
+          depositMethod: draft.depositMethod ?? "dropoff",
+          pickupAddress: draft.depositMethod === "pickup" ? draft.pickupAddress : undefined,
+          pickupLatitude: draft.depositMethod === "pickup" ? draft.pickupLatitude : undefined,
+          pickupLongitude: draft.depositMethod === "pickup" ? draft.pickupLongitude : undefined,
+          pickupNotes: draft.depositMethod === "pickup" ? draft.pickupNotes : undefined,
+          scheduledPickupAt: draft.depositMethod === "pickup" ? draft.scheduledPickupAt : undefined,
+          notes: draft.notes,
+          dryWasteConfirmed: draft.dryWasteConfirmed === true,
+          wastePhotoUrl: draft.wastePhotoUrl?.trim() || undefined,
+          items: draft.items.map((item) => ({ categoryId: item.categoryId, estimatedWeight: String(item.estimatedWeight) })),
+        },
+        idempotency_key: idempotencyKey ?? crypto.randomUUID(),
+      });
+    }
+    return request<ApiDeposit>("/deposits", {
       method: "POST",
       // be-bsd menerima berat estimasi sebagai string desimal dan menghitung pickupFee di server.
       body: {
@@ -302,13 +365,11 @@ export const nasabahApi = {
         notes: draft.notes,
         dryWasteConfirmed: draft.dryWasteConfirmed === true,
         wastePhotoUrl: draft.wastePhotoUrl?.trim() || undefined,
-        items: draft.items.map((item) => ({
-          categoryId: item.categoryId,
-          estimatedWeight: String(item.estimatedWeight),
-        })),
+        items: draft.items.map((item) => ({ categoryId: item.categoryId, estimatedWeight: String(item.estimatedWeight) })),
       },
       idempotencyKey,
-    }),
+    });
+  },
   tracking: (id: string) => request<ApiTrackingResponse>(`/deposits/${id}/tracking`),
   refreshQr: (id: string) =>
     request<{ depositId: string; code: string; qrToken: string; qrExpiresAt: string }>(
@@ -325,3 +386,4 @@ export const nasabahApi = {
       body: data,
     }),
 };
+
