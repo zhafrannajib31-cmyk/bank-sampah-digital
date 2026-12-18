@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { API_BASE_URL, userMessage } from "@/lib/api";
 import { postLoginPath } from "@/lib/auth";
 import { cn } from "@/lib/cn";
-import { googleLoginUrl, login } from "./api";
+import { googleLoginUrl, login, syncSupabaseSession } from "./api";
 import { Asset } from "@/components/ui/asset";
 import {
   AuthCaption,
@@ -43,6 +43,20 @@ export function LoginForm() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(searchParams.get("google_error"));
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    syncSupabaseSession()
+      .then((session) => {
+        if (active && session) router.replace(postLoginPath(next, session.user.role));
+      })
+      .catch((error) => {
+        if (active) setFormError(userMessage(error));
+      });
+    return () => {
+      active = false;
+    };
+  }, [next, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

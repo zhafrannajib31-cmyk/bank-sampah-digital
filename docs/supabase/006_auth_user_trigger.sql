@@ -21,14 +21,21 @@ begin
   end if;
 
   -- Akun baru (register nasabah via Supabase): buat profil bisnis.
-  insert into public.users (name, email, phone, role, status, auth_user_id)
+  insert into public.users (name, email, phone, password_hash, role, status, auth_user_id, created_at, updated_at)
   values (
-    coalesce(nullif(new.raw_user_meta_data->>'name', ''), split_part(coalesce(new.email, ''), '@', 1)),
+    coalesce(
+      nullif(new.raw_user_meta_data->>'name', ''),
+      nullif(new.raw_user_meta_data->>'full_name', ''),
+      split_part(coalesce(new.email, ''), '@', 1)
+    ),
     lower(coalesce(new.email, '')),
     nullif(new.raw_user_meta_data->>'phone', ''),
+    'SUPABASE_AUTH',
     'nasabah',
     'active',
-    new.id
+    new.id,
+    now(),
+    now()
   );
 
   return new;

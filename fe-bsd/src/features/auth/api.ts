@@ -79,7 +79,7 @@ export async function register(body: {
 export async function googleLoginUrl(next?: string) {
   if (isSupabaseEnabled) {
     const sb = getSupabase();
-    const redirectTo = `${window.location.origin}/auth/google/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`;
+    const redirectTo = `${window.location.origin}/login${next ? `?next=${encodeURIComponent(next)}` : ""}`;
     const { data, error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
     if (error) throw new Error(error.message);
     return data.url;
@@ -125,4 +125,18 @@ export async function logout() {
   } finally {
     clearSession();
   }
+}
+
+/** Ambil sesi Supabase (hasil OAuth redirect / session tersimpan) lalu buat sesi lokal app. */
+export async function syncSupabaseSession() {
+  if (!isSupabaseEnabled) return null;
+  const sb = getSupabase();
+  const { data } = await sb.auth.getSession();
+  const session = data.session;
+  const user = session?.user;
+  if (!session || !user) return null;
+  const profile = await loadProfile(user.id);
+  const local = toSession(profile, session.access_token, session.refresh_token);
+  saveSession(local);
+  return local;
 }
