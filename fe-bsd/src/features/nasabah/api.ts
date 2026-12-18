@@ -304,9 +304,93 @@ export const nasabahApi = {
     }
     return request<ApiPrice[]>("/waste-prices");
   },
-  deposits: () => request<ApiDeposit[]>("/deposits"),
-  transactions: () => request<ApiTransaction[]>("/transactions"),
-  withdrawals: () => request<ApiWithdrawalSummary>("/withdrawals"),
+  deposits: async () => {
+    if (isSupabaseEnabled) {
+      const sb = getSupabase();
+      const { data, error } = await sb
+        .from("deposits")
+        .select("*, unit:bank_sampah_units(name,address), items:deposit_items(*, category:waste_categories(name)), trackings:pickup_trackings(*), courier:users!deposits_courier_id_fkey(name,phone)")
+        .order("submitted_at", { ascending: false });
+      if (error) throw new Error(error.message);
+      return ((data ?? []) as any[]).map((d) => ({
+        id: d.id,
+        code: d.id.slice(0, 8).toUpperCase(),
+        unitId: d.unit_id,
+        unitName: d.unit?.name ?? null,
+        unitAddress: d.unit?.address ?? null,
+        depositMethod: d.deposit_method,
+        status: d.status,
+        pickupStatus: d.pickup_status,
+        pickupAddress: d.pickup_address,
+        pickupLatitude: d.pickup_latitude,
+        pickupLongitude: d.pickup_longitude,
+        pickupNotes: d.pickup_notes,
+        scheduledPickupAt: d.scheduled_pickup_at,
+        pickupFee: String(d.pickup_fee ?? 0),
+        dryWasteConfirmed: d.dry_waste_confirmed,
+        wastePhotoUrl: d.waste_photo_url,
+        courierName: d.courier?.name ?? null,
+        courierPhone: d.courier?.phone ?? null,
+        qrToken: d.qr_token,
+        qrExpiresAt: d.qr_expires_at,
+        submittedAt: d.submitted_at,
+        cancelledAt: d.cancelled_at,
+        cancellationReason: d.cancellation_reason,
+        notes: d.notes,
+        estimatedTotal: String((d.items ?? []).reduce((s: number, it: any) => s + Number(it.estimated_weight ?? 0) * 0, 0)),
+        estimatedNetTotal: "0",
+        items: (d.items ?? []).map((it: any) => ({
+          id: it.id,
+          categoryId: it.category_id,
+          categoryName: it.category?.name ?? null,
+          estimatedWeight: String(it.estimated_weight ?? 0),
+          actualWeight: it.actual_weight == null ? null : String(it.actual_weight),
+          unitPriceSnapshot: it.unit_price_snapshot == null ? null : String(it.unit_price_snapshot),
+          pricePerKg: it.unit_price_snapshot == null ? null : String(it.unit_price_snapshot),
+          estimatedValue: null,
+        })),
+        trackings: (d.trackings ?? []).map((t: any) => ({ id: t.id, status: t.status, note: t.note, etaMinutes: t.eta_minutes, latitude: t.latitude, longitude: t.longitude, isSimulated: t.is_simulated, createdAt: t.created_at })),
+      })) as unknown as ApiDeposit[];
+    }
+    return request<ApiDeposit[]>("/deposits");
+  },
+  transactions: async () => {
+    if (isSupabaseEnabled) {
+      const sb = getSupabase();
+      const { data, error } = await sb.from("transactions").select("id,deposit_id,total_value,pickup_fee,net_value,confirmed_at").order("confirmed_at", { ascending: false });
+      if (error) throw new Error(error.message);
+      const { data: { user } } = await sb.auth.getUser();
+      let saldo = "0";
+      if (user) {
+        const { data: me } = await sb.from("users").select("saldo").eq("auth_user_id", user.id).single();
+        if (me?.saldo != null) saldo = String(me.saldo);
+      }
+      return ((data ?? []) as any[]).map((t) => ({ id: t.id, depositId: t.deposit_id, totalValue: String(t.total_value), pickupFee: String(t.pickup_fee ?? 0), netValue: String(t.net_value ?? t.total_value), confirmedAt: t.confirmed_at, saldo })) as ApiTransaction[];
+    }
+    return request<ApiTransaction[]>("/transactions");
+  },
+  withdrawals: async () => {
+    if (isSupabaseEnabled) {
+      const sb = getSupabase();
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) throw new Error("Sesi login tidak ditemukan.");
+      const { data: me } = await sb.from("users").select("saldo,referral_code").eq("auth_user_id", user.id).single();
+      const { data: withdrawals } = await sb.from("withdrawals").select("*").order("created_at", { ascending: false });
+      const { data: promos } = await sb.from("promo_claims").select("*").order("created_at", { ascending: false });
+      const promoList = (promos ?? []) as any[];
+      const welcomeClaimed = promoList.some((p) => p.promo_type === "welcome_bonus");
+      const referralClaimed = promoList.some((p) => p.promo_type === "referral_bonus");
+      return {
+        saldo: String(me?.saldo ?? 0),
+        isSimulatedGateway: true,
+        referralCode: (me as any)?.referral_code ?? null,
+        promo: { welcomeClaimed, welcomeRemainingSlots: welcomeClaimed ? 0 : 1, welcomeBonusAmount: "15000", referralClaimed },
+        promos: promoList.map((p: any) => ({ id: p.id, promoType: p.promo_type, amount: String(p.amount), referenceCode: p.reference_code ?? "", isSimulated: p.is_simulated ?? true, createdAt: p.created_at })),
+        withdrawals: ((withdrawals ?? []) as any[]).map((w: any) => ({ id: w.id, amount: String(w.amount), channel: w.channel, accountNumber: w.account_number, accountName: w.account_name, status: w.status, providerRef: w.provider_ref, isSimulated: w.is_simulated ?? true, processedAt: w.processed_at, createdAt: w.created_at })),
+      } as ApiWithdrawalSummary;
+    }
+    return request<ApiWithdrawalSummary>("/withdrawals");
+  },
   /** idempotencyKey dikirim di body (kontrak DTO) dan header (client API). */
   createWithdrawal: async (input: WithdrawalInput) => {
     if (isSupabaseEnabled) {
@@ -370,20 +454,63 @@ export const nasabahApi = {
       idempotencyKey,
     });
   },
-  tracking: (id: string) => request<ApiTrackingResponse>(`/deposits/${id}/tracking`),
-  refreshQr: (id: string) =>
-    request<{ depositId: string; code: string; qrToken: string; qrExpiresAt: string }>(
-      `/deposits/${id}/qr`,
-      { method: "POST" },
-    ),
-  cancelDeposit: (id: string, reason: string) =>
-    request<ApiDeposit>(`/deposits/${id}/batal`, { method: "PATCH", body: { reason } }),
+  tracking: async (id: string) => {
+    if (isSupabaseEnabled) {
+      const sb = getSupabase();
+      const { data, error } = await sb.from("deposits").select("id,deposit_method,pickup_status,pickup_address,pickup_latitude,pickup_longitude,scheduled_pickup_at,pickup_fee,unit:bank_sampah_units(id,name,address,latitude,longitude),courier:users!deposits_courier_id_fkey(id,name,phone),trackings:pickup_trackings(*)").eq("id", id).single();
+      if (error || !data) throw new Error(error?.message ?? "Setoran tidak ditemukan.");
+      const d: any = data;
+      return {
+        depositId: d.id,
+        code: d.id.slice(0, 8).toUpperCase(),
+        depositMethod: d.deposit_method,
+        pickupStatus: d.pickup_status,
+        pickupAddress: d.pickup_address,
+        pickupLatitude: d.pickup_latitude,
+        pickupLongitude: d.pickup_longitude,
+        scheduledPickupAt: d.scheduled_pickup_at,
+        pickupFee: String(d.pickup_fee ?? 0),
+        unit: d.unit ? { id: d.unit.id, name: d.unit.name, address: d.unit.address, latitude: d.unit.latitude ?? null, longitude: d.unit.longitude ?? null } : null,
+        courier: d.courier ? { id: d.courier.id, name: d.courier.name, phone: d.courier.phone ?? null } : null,
+        isSimulated: true,
+        trackings: (d.trackings ?? []).map((t: any) => ({ id: t.id, status: t.status, note: t.note, etaMinutes: t.eta_minutes, latitude: t.latitude, longitude: t.longitude, isSimulated: t.is_simulated, createdAt: t.created_at })),
+      } as ApiTrackingResponse;
+    }
+    return request<ApiTrackingResponse>(`/deposits/${id}/tracking`);
+  },
+  refreshQr: async (id: string) => {
+    if (isSupabaseEnabled) return sbRpc<{ depositId: string; code: string; qrToken: string; qrExpiresAt: string }>("refresh_deposit_qr", { p_deposit_id: id });
+    return request<{ depositId: string; code: string; qrToken: string; qrExpiresAt: string }>(`/deposits/${id}/qr`, { method: "POST" });
+  },
+  cancelDeposit: async (id: string, reason: string) => {
+    if (isSupabaseEnabled) {
+      // shortcut: belum ada RPC cancel nasabah; fitur ini perlu RPC/policy tambahan.
+      throw new Error("Pembatalan via mode Supabase belum tersedia. Hubungi admin/petugas.");
+    }
+    return request<ApiDeposit>(`/deposits/${id}/batal`, { method: "PATCH", body: { reason } });
+  },
   /** Profil nasabah (read + update). */
-  profile: () => request<NasabahProfile>("/auth/me"),
-  updateProfile: (data: { name?: string; email?: string; phone?: string }) =>
-    request<NasabahProfile>("/auth/me", {
-      method: "PATCH",
-      body: data,
-    }),
+  profile: async () => {
+    if (isSupabaseEnabled) {
+      const sb = getSupabase();
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) throw new Error("Sesi login tidak ditemukan.");
+      const { data, error } = await sb.from("users").select("id,name,email,phone,role,status,referral_code,created_at").eq("auth_user_id", user.id).single();
+      if (error || !data) throw new Error(error?.message ?? "Profil tidak ditemukan.");
+      return { id: data.id, name: data.name, email: data.email, phone: data.phone, role: data.role, status: data.status, referralCode: (data as any).referral_code ?? null, createdAt: (data as any).created_at } as unknown as NasabahProfile;
+    }
+    return request<NasabahProfile>("/auth/me");
+  },
+  updateProfile: async (data: { name?: string; email?: string; phone?: string }) => {
+    if (isSupabaseEnabled) {
+      const sb = getSupabase();
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) throw new Error("Sesi login tidak ditemukan.");
+      const { error } = await sb.from("users").update({ name: data.name, phone: data.phone }).eq("auth_user_id", user.id);
+      if (error) throw new Error(error.message);
+      return nasabahApi.profile();
+    }
+    return request<NasabahProfile>("/auth/me", { method: "PATCH", body: data });
+  },
 };
 
