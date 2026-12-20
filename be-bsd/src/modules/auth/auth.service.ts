@@ -20,12 +20,15 @@ function hashPassword(password: string, salt: string): string {
   return `scrypt$${salt}$${scryptSync(password, salt, SCRYPT_KEYLEN).toString('hex')}`;
 }
 
-function verifyPassword(password: string, storedHash: string): boolean {
+function verifyPassword(password: string, storedHash: string | null | undefined): boolean {
+  if (!storedHash) return false;
   const parts = storedHash.split('$');
   if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
   const [, salt, keyHex] = parts;
-  const computed = scryptSync(password, salt, SCRYPT_KEYLEN);
+  if (!salt || !keyHex) return false;
   const stored = Buffer.from(keyHex, 'hex');
+  if (stored.length !== SCRYPT_KEYLEN) return false;
+  const computed = scryptSync(password, salt, SCRYPT_KEYLEN);
   return timingSafeEqual(computed, stored);
 }
 
