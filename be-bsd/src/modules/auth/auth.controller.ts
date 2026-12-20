@@ -64,7 +64,12 @@ export class AuthController {
   @ApiResponse({ status: 302, description: 'Redirect ke Google' })
   @ApiResponse({ status: 503, description: 'Kredensial Google belum dikonfigurasi' })
   async google(@Query('next') next: string | undefined, @Res() res: Response) {
-    res.redirect(await this.auth.googleAuthUrl(next));
+    const frontend = this.frontendUrl();
+    try {
+      res.redirect(await this.auth.googleAuthUrl(next));
+    } catch (error) {
+      res.redirect(`${frontend}/login?google_error=${encodeURIComponent(this.errorMessage(error))}`);
+    }
   }
 
   @Get('google/callback')

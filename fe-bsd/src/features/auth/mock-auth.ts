@@ -6,9 +6,6 @@ import type { AuthResponse } from "./api";
  * Hanya dipakai saat NEXT_PUBLIC_API_URL kosong. Akun di bawah adalah DATA SIMULASI.
  */
 export const MOCK_ACCOUNTS = [
-  { email: "nasabah@example.test", password: "nasabah123", role: "nasabah", active: true },
-  { email: "petugas@example.test", password: "petugas123", role: "petugas", active: true },
-  { email: "nonaktif@example.test", password: "petugas123", role: "petugas", active: false },
   { email: "admin@example.test", password: "admin123", role: "admin", active: true },
 ] as const;
 

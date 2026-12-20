@@ -2,18 +2,22 @@
 // Semua data unit, harga, stok, penjualan, dan akun uji di file ini FIKTIF (simulasi).
 // Jalankan: npx prisma db seed (butuh DATABASE_URL yang hidup dan migrasi sudah diterapkan).
 import "dotenv/config";
-import { scryptSync } from "node:crypto";
+import { randomBytes, scryptSync } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client";
 
 const adapter = new PrismaPg({ connectionString: process.env["DATABASE_URL"] });
 const prisma = new PrismaClient({ adapter });
 
-// Password akun uji: "Simulasi123!" — format hash scrypt$<salt>$<key> (BSD-28 wajib memakai format ini).
-const PASSWORD = "Simulasi123!";
+// Password simulasi hanya untuk admin. Akun nasabah/petugas simulasi tidak diberi password publik.
+const ADMIN_PASSWORD = "Simulasi123!";
 
 function hashPassword(password: string, salt: string): string {
-  return `scrypt$${salt}$${scryptSync(password, salt, 64).toString("hex")}`;
+  return `scrypt${salt}${scryptSync(password, salt, 64).toString("hex")}`;
+}
+
+function randomPasswordHash(): string {
+  return hashPassword(randomBytes(24).toString("hex"), randomBytes(8).toString("hex"));
 }
 
 const UNITS = [
@@ -151,7 +155,10 @@ async function main() {
       email: account.email,
       role: account.role,
       referralCode: account.referralCode,
-      passwordHash: hashPassword(PASSWORD, account.salt),
+      passwordHash:
+        account.role === "admin"
+          ? hashPassword(ADMIN_PASSWORD, account.salt)
+          : randomPasswordHash(),
     };
     await prisma.user.upsert({ where: { id: account.id }, create: { id: account.id, ...data }, update: data });
 
@@ -214,7 +221,7 @@ async function main() {
   });
 
   console.log(
-    `Seed simulasi selesai: ${UNITS.length} unit, ${CATEGORIES.length} kategori, ${PRICES.length} harga, ${ACCOUNTS.length} akun uji, ${ARTICLES.length} artikel (password: ${PASSWORD}).`,
+    `Seed simulasi selesai: ${UNITS.length} unit, ${CATEGORIES.length} kategori, ${PRICES.length} harga, ${ACCOUNTS.length} akun uji, ${ARTICLES.length} artikel (password admin simulasi: ${ADMIN_PASSWORD}).`,
   );
 }
 
