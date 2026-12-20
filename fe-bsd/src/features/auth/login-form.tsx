@@ -20,18 +20,23 @@ import {
 import { MOCK_ACCOUNTS } from "./mock-auth";
 import { fieldErrors, loginSchema, type FieldErrors } from "./schemas";
 
-type Persona = "nasabah" | "petugas";
+type Persona = "nasabah" | "petugas" | "admin";
 
 const personas: { id: Persona; label: string; icon: { src: string; w: number; h: number } }[] = [
   {
     id: "nasabah",
-    label: "Nasabah / Warga",
+    label: "Nasabah",
     icon: { src: "/auth/icon-nasabah.svg", w: 13.3333, h: 13.3333 },
   },
   {
     id: "petugas",
-    label: "Petugas Lapangan",
+    label: "Petugas",
     icon: { src: "/auth/icon-petugas.svg", w: 18.3333, h: 13.3333 },
+  },
+  {
+    id: "admin",
+    label: "Admin",
+    icon: { src: "/auth/field-person.svg", w: 16, h: 16 },
   },
 ];
 
@@ -39,7 +44,9 @@ export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next") ?? undefined;
-  const [persona, setPersona] = useState<Persona>("nasabah");
+  const [persona, setPersona] = useState<Persona>(() =>
+    searchParams.get("next") === "/admin" ? "admin" : "nasabah",
+  );
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(searchParams.get("google_error"));
   const [isLoading, setIsLoading] = useState(false);
@@ -48,7 +55,14 @@ export function LoginForm() {
     let active = true;
     syncSupabaseSession()
       .then((session) => {
-        if (active && session) router.replace(postLoginPath(next, session.user.role));
+        if (!active || !session) return;
+        if (next === "/admin" && session.user.role !== "admin") {
+          setFormError(
+            `Akun ini terdaftar sebagai ${session.user.role === "nasabah" ? "nasabah" : "petugas"}. Gunakan akun yang sudah diberi akses Admin.`,
+          );
+          return;
+        }
+        router.replace(postLoginPath(next, session.user.role));
       })
       .catch((error) => {
         if (active) setFormError(userMessage(error));
@@ -99,7 +113,7 @@ export function LoginForm() {
         role="group"
         aria-label="Masuk sebagai"
         suppressHydrationWarning
-        className="mt-[13px] flex h-[50px] w-[350px] max-w-full items-center gap-[18px] px-[9px] py-[6px]"
+        className="mt-[13px] grid min-h-[50px] w-full max-w-[350px] grid-cols-3 gap-1 px-[9px] py-[6px]"
       >
         {personas.map((item) => {
           const selected = persona === item.id;
@@ -110,10 +124,10 @@ export function LoginForm() {
               aria-pressed={selected}
               onClick={() => setPersona(item.id)}
               className={cn(
-                "flex h-[44px] items-center gap-[7px] rounded-full font-jakarta text-[12px] whitespace-nowrap text-green-dark-active focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none",
+                "flex h-[44px] min-w-0 items-center justify-center gap-[6px] rounded-full px-2 font-jakarta text-[11px] whitespace-nowrap text-green-dark-active focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none",
                 selected
-                  ? "min-w-[160px] border border-primary bg-white pr-6 pl-4 font-bold shadow-[0_4px_2px_rgba(0,0,0,0.1)]"
-                  : "px-2 font-semibold",
+                  ? "border border-primary bg-white font-bold shadow-[0_4px_2px_rgba(0,0,0,0.1)]"
+                  : "font-semibold",
               )}
             >
               <Asset src={item.icon.src} width={item.icon.w} height={item.icon.h} />
@@ -180,7 +194,7 @@ export function LoginForm() {
 
       {!API_BASE_URL && demo ? (
         <p className="mt-2 max-w-[326px] rounded-[15px] bg-white/70 px-3 py-2 text-center font-inter text-[12px] text-black/70">
-          Mode simulasi (data contoh). Akun {persona}: {demo.email} / {demo.password}
+          Mode simulasi (data contoh). Akun admin: {demo.email} / {demo.password}
         </p>
       ) : null}
     </>
