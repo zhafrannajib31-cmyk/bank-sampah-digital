@@ -1,4 +1,8 @@
 import { registerMockRoutes, request } from "@/lib/api";
+import { isSupabaseEnabled } from "@/lib/supabase/client";
+import { sbRpc } from "@/lib/supabase/api";
+
+const useSupabase = isSupabaseEnabled && process.env.NEXT_PUBLIC_AUTH_PROVIDER !== "backend";
 
 export interface MisStockItem {
   unitId: string;
@@ -40,9 +44,16 @@ export interface MisProfitSummary {
 }
 
 export const adminMisApi = {
-  stock: (signal?: AbortSignal) => request<MisStockSummary>("/reports/admin/stock", { signal }),
-  trends: (signal?: AbortSignal) => request<MisTrendSummary>("/reports/admin/trends", { signal }),
-  profit: (signal?: AbortSignal) => request<MisProfitSummary>("/reports/admin/profit", { signal }),
+  stock: (signal?: AbortSignal) =>
+    useSupabase ? sbRpc<MisStockSummary>("admin_stock_report") : request<MisStockSummary>("/reports/admin/stock", { signal }),
+  trends: (signal?: AbortSignal) =>
+    useSupabase ? sbRpc<MisTrendSummary>("admin_trends_report", { p_days: 30 }) : request<MisTrendSummary>("/reports/admin/trends", { signal }),
+  trendsForDays: (days: number, signal?: AbortSignal) =>
+    useSupabase
+      ? sbRpc<MisTrendSummary>("admin_trends_report", { p_days: days })
+      : request<MisTrendSummary>(`/reports/admin/trends?days=${days}`, { signal }),
+  profit: (signal?: AbortSignal) =>
+    useSupabase ? sbRpc<MisProfitSummary>("admin_profit_report") : request<MisProfitSummary>("/reports/admin/profit", { signal }),
 };
 
 // DATA SIMULASI: dipakai hanya saat NEXT_PUBLIC_API_URL kosong (mode mock FE).

@@ -33,6 +33,12 @@ export default function GoogleCallbackPage() {
     }
 
     saveSession({ accessToken, refreshToken, user });
+    if (next === "/admin" && user.role !== "admin") {
+      router.replace(
+        `/login?next=%2Fadmin&google_error=${encodeURIComponent("Akun Google ini belum memiliki role Admin. Gunakan akun Admin yang sudah diaktifkan.")}`,
+      );
+      return;
+    }
     router.replace(postLoginPath(next, user.role));
   }, [router]);
 

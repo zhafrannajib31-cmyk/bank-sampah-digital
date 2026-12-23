@@ -600,8 +600,7 @@ export const nasabahApi = {
   },
   cancelDeposit: async (id: string, reason: string) => {
     if (isSupabaseEnabled) {
-      // shortcut: belum ada RPC cancel nasabah; fitur ini perlu RPC/policy tambahan.
-      throw new Error("Pembatalan via mode Supabase belum tersedia. Hubungi admin/petugas.");
+      return sbRpc<ApiDeposit>("cancel_deposit", { p_deposit_id: id, p_reason: reason });
     }
     return request<ApiDeposit>(`/deposits/${id}/batal`, { method: "PATCH", body: { reason } });
   },

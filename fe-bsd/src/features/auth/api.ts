@@ -3,9 +3,12 @@ import { clearSession, getRefreshToken, saveSession, type AuthSession } from "@/
 import { getSupabase, isSupabaseEnabled } from "@/lib/supabase/client";
 import "./mock-auth";
 
+const useSupabaseAuth =
+  isSupabaseEnabled && process.env.NEXT_PUBLIC_AUTH_PROVIDER !== "backend";
+
 export type AuthResponse = AuthSession & { expiresIn: number };
 
-type AppUser = { id: string; name: string; email: string; phone?: string | null; role: "nasabah" | "petugas" | "admin"; status: string };
+type AppUser = { id: string; name: string; email: string; phone?: string | null; role: "nasabah" | "petugas" | "admin" | "offtaker"; status: string };
 
 async function loadProfile(userId: string): Promise<AppUser> {
   const sb = getSupabase();
@@ -29,7 +32,7 @@ function toSession(user: AppUser, accessToken: string, refreshToken: string): Au
 }
 
 export async function login(body: { email: string; password: string }) {
-  if (isSupabaseEnabled) {
+  if (useSupabaseAuth) {
     const sb = getSupabase();
     const { data, error } = await sb.auth.signInWithPassword({ email: body.email, password: body.password });
     if (error || !data.session || !data.user) throw new Error(error?.message ?? "Email/telepon atau kata sandi salah");
@@ -49,7 +52,7 @@ export async function register(body: {
   phone: string;
   password: string;
 }) {
-  if (isSupabaseEnabled) {
+  if (useSupabaseAuth) {
     const sb = getSupabase();
     const { data, error } = await sb.auth.signUp({
       email: body.email,
@@ -77,7 +80,7 @@ export async function register(body: {
 
 /** URL login Google. Supabase mode: mulai OAuth Supabase. */
 export async function googleLoginUrl(next?: string) {
-  if (isSupabaseEnabled) {
+  if (useSupabaseAuth) {
     const sb = getSupabase();
     const redirectTo = `${window.location.origin}/login${next ? `?next=${encodeURIComponent(next)}` : ""}`;
     const { data, error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
@@ -90,7 +93,7 @@ export async function googleLoginUrl(next?: string) {
 }
 
 export function forgotPassword(body: { email: string }) {
-  if (isSupabaseEnabled) {
+  if (useSupabaseAuth) {
     const sb = getSupabase();
     return sb.auth.resetPasswordForEmail(body.email, { redirectTo: `${window.location.origin}/reset-password` }).then(({ error }) => {
       if (error) throw new Error(error.message);
@@ -101,7 +104,7 @@ export function forgotPassword(body: { email: string }) {
 }
 
 export function changePassword(body: { currentPassword: string; newPassword: string }) {
-  if (isSupabaseEnabled) {
+  if (useSupabaseAuth) {
     const sb = getSupabase();
     return sb.auth.updateUser({ password: body.newPassword }).then(({ error }) => {
       if (error) throw new Error(error.message);
@@ -114,7 +117,7 @@ export function changePassword(body: { currentPassword: string; newPassword: str
 
 export async function logout() {
   try {
-    if (isSupabaseEnabled) {
+    if (useSupabaseAuth) {
       await getSupabase().auth.signOut();
     } else {
       await request<null>("/auth/logout", {
@@ -129,7 +132,7 @@ export async function logout() {
 
 /** Ambil sesi Supabase (hasil OAuth redirect / session tersimpan) lalu buat sesi lokal app. */
 export async function syncSupabaseSession() {
-  if (!isSupabaseEnabled) return null;
+  if (!useSupabaseAuth) return null;
   const sb = getSupabase();
   const { data } = await sb.auth.getSession();
   const session = data.session;
