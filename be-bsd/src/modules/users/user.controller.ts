@@ -16,6 +16,7 @@ import { Roles } from '../../common/guards/roles.decorator';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
+import { CurrentUser } from '../auth/guards/current-user.decorator';
 
 @ApiTags('users')
 @Controller('users')
@@ -52,7 +53,11 @@ export class UserController {
   @UseGuards(RoleGuard)
   @Roles('admin')
   @HttpCode(HttpStatus.OK)
-  async toggleStatus(@Param('id') id: string, @Body() dto: UpdateUserStatusDto) {
-    return this.userService.toggleStatus(id, dto.status);
+  async toggleStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserStatusDto,
+    @CurrentUser('sub') actorId: string,
+  ) {
+    return this.userService.toggleStatus(id, dto.status, actorId);
   }
 }

@@ -3,6 +3,23 @@ import { PrismaService } from '../../common/prisma.service';
 import { CreateUnitDto } from './dto/create-unit.dto';
 import { UpdateUnitDto } from './dto/update-unit.dto';
 
+function parseOperatingHours(value: string): Record<string, string> {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      !Array.isArray(parsed) &&
+      Object.values(parsed).every((hours) => typeof hours === 'string')
+    ) {
+      return parsed as Record<string, string>;
+    }
+  } catch {
+    // Older callers may still send a plain-text schedule.
+  }
+  return { mon: value };
+}
+
 @Injectable()
 export class UnitService {
   constructor(private readonly prisma: PrismaService) {}
@@ -97,7 +114,7 @@ export class UnitService {
         address: dto.address ?? '',
         latitude: dto.latitude ? parseFloat(dto.latitude) : undefined,
         longitude: dto.longitude ? parseFloat(dto.longitude) : undefined,
-        operatingHours: dto.operatingHours,
+        operatingHours: dto.operatingHours ? parseOperatingHours(dto.operatingHours) : undefined,
         contactPhone: dto.contactPhone,
         contactEmail: dto.contactEmail,
         serviceStatus: dto.serviceStatus ?? 'open',
@@ -121,7 +138,10 @@ export class UnitService {
         address: dto.address ?? existing.address,
         latitude: dto.latitude !== undefined ? parseFloat(dto.latitude) : (existing.latitude as any),
         longitude: dto.longitude !== undefined ? parseFloat(dto.longitude) : (existing.longitude as any),
-        operatingHours: (dto.operatingHours ?? (existing.operatingHours as any)),
+        operatingHours:
+          dto.operatingHours !== undefined
+            ? parseOperatingHours(dto.operatingHours)
+            : (existing.operatingHours as any),
         contactPhone: dto.contactPhone ?? existing.contactPhone,
         contactEmail: dto.contactEmail ?? existing.contactEmail,
         serviceStatus: dto.serviceStatus ?? existing.serviceStatus,

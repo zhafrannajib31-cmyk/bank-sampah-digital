@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
+import { randomBytes, scryptSync } from 'node:crypto';
 import { PrismaService } from '../../common/prisma.service';
 import { UserRole, type UserStatus } from '../../../generated/prisma/client';
 
@@ -15,6 +16,11 @@ export interface CreateUserDto {
 
 export interface ToggleStatusDto {
   status: 'active' | 'inactive';
+}
+
+function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString('hex');
+  return `scrypt$${salt}$${scryptSync(password, salt, 64).toString('hex')}`;
 }
 
 @Injectable()
@@ -75,8 +81,19 @@ export class UserService {
         name: dto.name,
         email: dto.email,
         phone: dto.phone,
-        passwordHash: dto.password,
+        passwordHash: hashPassword(dto.password),
         role: dto.role ? this.mapRole(dto.role) : UserRole.petugas,
+        status: 'active',
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        status: true,
+        createdAt: true,
+        unitStaffs: { select: { unitId: true, status: true } },
       },
     });
 
@@ -93,7 +110,7 @@ export class UserService {
     return user;
   }
 
-  async toggleStatus(userId: string, status: 'active' | 'inactive') {
+  async toggleStatus(userId: string, status: 'active' | 'inactive', actorId: string) {
     const existing = await this.prisma.user.findUnique({
       where: { id: userId },
     });
@@ -103,7 +120,7 @@ export class UserService {
         message: 'Pengguna tidak ditemukan.',
       });
     }
-    if (existing.id === userId) {
+    if (existing.id === actorId) {
       throw new BadRequestException({
         code: 'CANNOT_MODIFY_SELF',
         message: 'Tidak dapat mengubah status akun sendiri.',
@@ -112,6 +129,16 @@ export class UserService {
     return this.prisma.user.update({
       where: { id: userId },
       data: { status: status as UserStatus },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        status: true,
+        createdAt: true,
+        unitStaffs: { select: { unitId: true, status: true } },
+      },
     });
   }
 }
